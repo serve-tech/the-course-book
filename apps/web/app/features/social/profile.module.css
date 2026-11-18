@@ -56,7 +56,7 @@
 .stat { display: grid; justify-items: center; gap: 3px; }
 .statValue {
   margin: 0;
-  font: 600 28px / 1 "Playfair Display", Georgia, serif;
+  font: 600 28px / 1 var(--font-display);
   color: var(--cream);
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -159,7 +159,7 @@
   align-items: baseline;
   gap: 12px;
   margin: 22px 0 4px;
-  font: 600 italic 18px "Playfair Display", Georgia, serif;
+  font: 600 italic 18px var(--font-display);
   color: var(--gold);
 }
 .month:first-child { margin-top: 0; }
@@ -174,14 +174,14 @@
 }
 .month + .entry { border-top-color: rgba(199, 170, 107, 0.22); }
 .day {
-  font: 600 24px / 1 "Playfair Display", Georgia, serif;
+  font: 600 24px / 1 var(--font-display);
   color: var(--cream);
   text-align: center;
   font-variant-numeric: lining-nums tabular-nums;
 }
 .entryName {
   display: block;
-  font: 600 16px / 1.25 "Playfair Display", Georgia, serif;
+  font: 600 16px / 1.25 var(--font-display);
   color: var(--cream);
   overflow-wrap: anywhere;
 }
@@ -208,7 +208,7 @@
 /* Comparison. */
 .compare { display: grid; gap: 12px; padding: 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
 .compareTop { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.compareBig { font: 600 34px / 1 "Playfair Display", Georgia, serif; color: var(--cream); }
+.compareBig { font: 600 34px / 1 var(--font-display); color: var(--cream); }
 .compareBig small { font: 600 12px "DM Sans", Arial, sans-serif; color: var(--muted); margin-left: 4px; }
 .meter { height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .meter span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--green), var(--gold)); }
@@ -224,8 +224,8 @@ a.progressRow:hover { background: rgba(255, 255, 255, 0.04); }
 a.progressRow:hover .progressTitle { color: var(--gold); }
 a.progressRow:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .progressHead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.progressTitle { font: 600 16px "Playfair Display", Georgia, serif; color: var(--cream); }
-.progressCount { font: 600 18px "Playfair Display", Georgia, serif; color: var(--cream); font-variant-numeric: lining-nums tabular-nums; }
+.progressTitle { font: 600 16px var(--font-display); color: var(--cream); }
+.progressCount { font: 600 18px var(--font-display); color: var(--cream); font-variant-numeric: lining-nums tabular-nums; }
 .progressCount small { font: 600 11px "DM Sans", Arial, sans-serif; color: var(--muted); }
 .bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .bar span { display: block; height: 100%; border-radius: 99px; background: var(--gold); }

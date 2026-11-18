@@ -1,6 +1,7 @@
 /* Browser-parsed v174 styles; invalid rules were already ignored by the original browser. */
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap");
-:root { --bg: #08160f; --panel: #0f2419; --panel2: #142d20; --cream: #f4f0e6; --muted: #8b998f; --gold: #c7aa6b; --line: rgba(255,255,255,.09); --green: #2d6245; }
+/* --font-display is the heading and numeral font. The share image cannot read it: keep DISPLAY in features/share/ranking-image.ts the same. */
+:root { --bg: #08160f; --panel: #0f2419; --panel2: #142d20; --cream: #f4f0e6; --muted: #8b998f; --gold: #c7aa6b; --line: rgba(255,255,255,.09); --green: #2d6245; --font-display: "Playfair Display", Georgia, serif; }
 * { box-sizing: border-box; }
 html { overflow-x: hidden; }
 body { margin: 0px; background: var(--bg); color: var(--cream); font-family: "DM Sans", Arial, sans-serif; overflow-x: hidden; }
@@ -11,7 +12,7 @@ button, input { font: inherit; }
 header { height: 72px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0px 28px; position: sticky; top: 0px; z-index: 20; background: rgba(8, 22, 15, 0.88); backdrop-filter: blur(16px); }
 .brand { display: flex; align-items: center; gap: 12px; }
 .mark { width: 38px; height: 38px; border: 1px solid rgba(199, 170, 107, 0.6); border-radius: 50%; display: grid; place-items: center; color: var(--gold); font-size: 16px; }
-.brand b { font: 600 22px "Playfair Display"; letter-spacing: -0.4px; }
+.brand b { font: 600 22px var(--font-display); letter-spacing: -0.4px; }
 .brand b span { color: var(--gold); }
 .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line); display: grid; place-items: center; color: var(--gold); font-weight: 700; }
 nav { max-width: 1160px; margin: auto; padding: 24px 24px 0px; display: flex; gap: 6px; }
@@ -24,12 +25,12 @@ main { max-width: 1160px; margin: auto; padding: 34px 24px 80px; }
 .hero { display: grid; grid-template-columns: 1fr 350px; gap: 24px; align-items: stretch; }
 .copy { padding: 28px 0px; }
 .eyebrow { text-transform: uppercase; letter-spacing: 2px; color: var(--gold); font-size: 11px; font-weight: 700; margin-bottom: 10px; }
-h1 { font: 600 clamp(40px, 5vw, 60px) / 0.98 "Playfair Display"; letter-spacing: -1.5px; margin: 0px 0px 16px; }
+h1 { font: 600 clamp(40px, 5vw, 60px) / 0.98 var(--font-display); letter-spacing: -1.5px; margin: 0px 0px 16px; }
 .copy p { max-width: 590px; color: var(--muted); line-height: 1.65; margin: 0px; }
 .card { background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.024)); border: 1px solid var(--line); border-radius: 17px; padding: 24px; box-shadow: rgba(0, 0, 0, 0.18) 0px 20px 55px; }
 .statlabel { text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); font-size: 11px; }
 .stat { display: flex; align-items: baseline; gap: 7px; margin: 15px 0px; }
-.stat strong { font: 600 56px "Playfair Display"; }
+.stat strong { font: 600 56px var(--font-display); }
 .stat span { color: var(--muted); }
 .bar { height: 7px; background: rgba(255, 255, 255, 0.08); border-radius: 20px; overflow: hidden; }
 .fill { height: 100%; width: 0px; background: var(--gold); transition: 0.3s; }
@@ -46,18 +47,18 @@ h1 { font: 600 clamp(40px, 5vw, 60px) / 0.98 "Playfair Display"; letter-spacing:
 .list { display: flex; flex-direction: column; gap: 7px; }
 .row { display: grid; grid-template-columns: 54px minmax(0px, 1fr) 150px; align-items: center; gap: 14px; min-height: 78px; padding: 11px 15px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.055); border-radius: 11px; }
 .row:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(199, 170, 107, 0.2); }
-.rank { font: 600 19px "Playfair Display"; color: var(--gold); text-align: center; }
-.course { font: 600 17px "Playfair Display"; }
+.rank { font: 600 19px var(--font-display); color: var(--gold); text-align: center; }
+.course { font: 600 17px var(--font-display); }
 .loc { font-size: 12px; color: var(--muted); margin-top: 3px; }
 .meta { font-size: 12px; color: var(--muted); }
 .played { color: var(--cream); }
 .check { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: rgba(199, 170, 107, 0.12); color: var(--gold); margin-right: 6px; }
 .gold { color: var(--gold-light,var(--gold)); font-weight: 700; }
 .listhead { display: flex; align-items: end; justify-content: space-between; margin-bottom: 23px; }
-.listhead h2 { font: 600 37px "Playfair Display"; margin: 0px 0px 5px; }
+.listhead h2 { font: 600 37px var(--font-display); margin: 0px 0px 5px; }
 .listhead p { margin: 0px; color: var(--muted); font-size: 13px; }
 .course-count { display: flex; align-items: baseline; gap: 6px; margin-top: 12px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
-.course-count strong { color: var(--gold); font: 600 20px / 1 "Playfair Display"; letter-spacing: 0px; }
+.course-count strong { color: var(--gold); font: 600 20px / 1 var(--font-display); letter-spacing: 0px; }
 .course-count span { font-weight: 700; }
 .primary { border: 0px; background: var(--gold); color: rgb(8, 22, 15); padding: 12px 17px; border-radius: 8px; font-weight: 800; }
 .primary:hover { filter: brightness(1.08); }
@@ -86,7 +87,7 @@ h1 { font: 600 clamp(40px, 5vw, 60px) / 0.98 "Playfair Display"; letter-spacing:
 .course-dragging .rankrow { touch-action: none !important; }
 .rankrow.over { border-color: var(--gold); background: rgba(199, 170, 107, 0.1); box-shadow: rgba(199, 170, 107, 0.3) 0px 0px 0px 2px inset; }
 .handle { color: rgb(97, 112, 103); touch-action: none; cursor: grab; min-width: 32px; min-height: 40px; display: grid; place-items: center; user-select: none; font-size: 18px; letter-spacing: -3px; }
-.myrank { font: 600 18px "Playfair Display"; color: var(--gold); }
+.myrank { font: 600 18px var(--font-display); color: var(--gold); }
 .count { text-align: right; color: var(--muted); font-size: 11px; }
 .count strong { color: var(--cream); font-size: 13px; }
 .roundslink { display: inline-flex; align-items: center; gap: 3px; border: 0px; background: none; color: var(--cream); padding: 0px; margin: 0px; font: inherit; cursor: pointer; text-align: right; }
@@ -106,7 +107,7 @@ h1 { font: 600 clamp(40px, 5vw, 60px) / 0.98 "Playfair Display"; letter-spacing:
 .rankmoveinput { width: 100%; height: 46px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.043); border-radius: 9px; color: var(--cream); padding: 0px 12px; font-size: 18px; outline: 0px; }
 .rankmovehint { font-size: 12px; color: var(--muted); margin-top: 6px; }
 .rankmodal-course { padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.035); margin-bottom: 16px; }
-.rankmodal-course strong { display: block; font-family: "Playfair Display"; font-size: 20px; color: var(--cream); }
+.rankmodal-course strong { display: block; font-family: var(--font-display); font-size: 20px; color: var(--cream); }
 .rankmodal-course span { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
 .course-option-section { margin-top: 16px; padding-top: 15px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .course-option-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 8px; }
@@ -119,11 +120,11 @@ h1 { font: 600 clamp(40px, 5vw, 60px) / 0.98 "Playfair Display"; letter-spacing:
   .rankaction { padding: 10px 7px; }
 }
 .empty { text-align: center; padding: 65px 20px; border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 12px; color: var(--muted); }
-.empty h2 { font: 600 25px "Playfair Display"; color: var(--cream); margin: 0px 0px 7px; }
+.empty h2 { font: 600 25px var(--font-display); color: var(--cream); margin: 0px 0px 7px; }
 .backdrop { position: fixed; inset: 0px; background: rgba(2, 8, 5, 0.78); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
 .backdrop.open { display: flex; }
 .modal { width: min(520px, 100%); background: rgb(16, 40, 28); border: 1px solid var(--line); border-radius: 17px; padding: 26px; box-shadow: rgba(0, 0, 0, 0.533) 0px 30px 90px; max-height: min(88vh, 760px); overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 160px; }
-.modal h2 { font: 600 28px "Playfair Display"; margin: 0px 0px 4px; }
+.modal h2 { font: 600 28px var(--font-display); margin: 0px 0px 4px; }
 .sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
 .group { margin-bottom: 14px; }
 .group label { display: block; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; font-size: 10px; margin-bottom: 6px; }
@@ -435,7 +436,7 @@ h1 { font: 600 clamp(40px, 5vw, 60px) / 0.98 "Playfair Display"; letter-spacing:
 .app-footer .app-footer-links { margin-top: 10px; }
 .app-footer-links a { color: inherit; }
 .prose { max-width: 720px; color: var(--muted); font-size: 14px; line-height: 1.6; }
-.prose h2 { color: var(--cream); font: 600 20px "Playfair Display"; margin: 26px 0 6px; }
+.prose h2 { color: var(--cream); font: 600 20px var(--font-display); margin: 26px 0 6px; }
 .prose a { color: var(--gold); }
 .account-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
 .error-text { color: rgb(240, 202, 202); font-size: 13px; margin: 8px 0 0; }

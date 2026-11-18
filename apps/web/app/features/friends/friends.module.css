@@ -23,7 +23,7 @@
   background: var(--panel);
 }
 .who { min-width: 0; }
-.who :global(.course) { font: 600 16px "Playfair Display", Georgia, serif; color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who :global(.course) { font: 600 16px var(--font-display); color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who :global(.loc) { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions { display: flex; gap: 8px; }
 
@@ -43,7 +43,7 @@
 }
 .card:hover { border-color: rgba(199, 170, 107, 0.5); transform: translateY(-2px); }
 .card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-.cardName { max-width: 100%; font: 600 17px / 1.2 "Playfair Display", Georgia, serif; color: var(--cream); overflow-wrap: anywhere; }
+.cardName { max-width: 100%; font: 600 17px / 1.2 var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
 .cardHandle { max-width: 100%; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .find { display: grid; gap: 10px; }

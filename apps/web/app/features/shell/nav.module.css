@@ -24,7 +24,7 @@
 .brandLink { display: flex; align-items: center; gap: 11px; color: var(--cream); text-decoration: none; flex: none; }
 .brandLink:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 8px; }
 .brandLink :global(.mark) { width: 34px; height: 34px; }
-.brandLink b { font: 600 20px "Playfair Display", Georgia, serif; letter-spacing: -0.4px; }
+.brandLink b { font: 600 20px var(--font-display); letter-spacing: -0.4px; }
 
 .links {
   display: flex;

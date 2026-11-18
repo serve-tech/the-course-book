@@ -28,7 +28,7 @@
 }
 .progressLabel { margin: 0; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
 .progressLine { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: #cfd3cb; font-size: 13px; }
-.progressLine b { font: 600 30px / 1 "Playfair Display", Georgia, serif; color: var(--cream); font-variant-numeric: lining-nums tabular-nums; }
+.progressLine b { font: 600 30px / 1 var(--font-display); color: var(--cream); font-variant-numeric: lining-nums tabular-nums; }
 .progressLine small { color: var(--muted); font-size: 12px; margin-left: 4px; }
 .bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .bar span { display: block; height: 100%; border-radius: 99px; background: var(--gold); }
@@ -138,7 +138,7 @@
   background: var(--gold);
 }
 .rank {
-  font: 600 22px / 1 "Playfair Display", Georgia, serif;
+  font: 600 22px / 1 var(--font-display);
   color: var(--gold);
   text-align: center;
   font-variant-numeric: lining-nums tabular-nums;
@@ -147,7 +147,7 @@
 .photo { width: 100%; aspect-ratio: 3 / 2; border-radius: 9px; border: 1px solid rgba(199, 170, 107, 0.16); }
 .photo img { transition: transform 0.5s ease; }
 .main { min-width: 0; }
-.name { display: block; font: 600 17px / 1.25 "Playfair Display", Georgia, serif; color: var(--cream); text-decoration: none; overflow-wrap: anywhere; }
+.name { display: block; font: 600 17px / 1.25 var(--font-display); color: var(--cream); text-decoration: none; overflow-wrap: anywhere; }
 /* The name's link covers the row, so the photo and the space around the text open the course too. */
 .nameLink::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 12px; }
 .nameLink:focus-visible { outline: none; }
