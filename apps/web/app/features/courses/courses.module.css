@@ -1,16 +1,14 @@
-/* A course's photo, or its toned stand-in. The parent sets size and radius. */
+/* A course's photo, or its stand-in. The parent sets size and radius. */
 .image {
   position: relative;
   display: grid;
   place-items: center;
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(165deg, #245a3d 0%, #143626 55%, #0b1f15 100%);
-  color: rgba(244, 240, 230, 0.34);
+  /* The stand-in is the green of mown grass for every course (maintainer, 2026-11-18): the blue, purple and dark teal-green it had by region read as artificial. */
+  background: linear-gradient(165deg, #6a9a3f 0%, #4a7a2c 55%, #2f5a1f 100%);
+  color: rgba(244, 240, 230, 0.6);
 }
-.image[data-tone="sea"] { background: linear-gradient(165deg, #245a6b 0%, #133644 55%, #0a1c24 100%); }
-.image[data-tone="sand"] { background: linear-gradient(165deg, #6e5731 0%, #3b2f1a 55%, #1d170d 100%); }
-.image[data-tone="heath"] { background: linear-gradient(165deg, #52405e 0%, #2b2135 55%, #150f1b 100%); }
 /* Contour lines, like an old course map, on the stand-in only. */
 .image[data-photo="false"]::before {
   content: "";
