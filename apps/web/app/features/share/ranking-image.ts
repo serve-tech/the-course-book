@@ -32,7 +32,7 @@ const Color = {
 } as const;
 
 /** The same stack as `--font-display` in legacy.css. */
-const DISPLAY = '"Playfair Display", Georgia, serif';
+const DISPLAY = '"Avenir", "DM Sans", Arial, sans-serif';
 const SANS = '"DM Sans", Arial, sans-serif';
 
 // Anything with a number in it is in the sans font: a canvas cannot ask for
