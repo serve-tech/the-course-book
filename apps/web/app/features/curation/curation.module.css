@@ -8,7 +8,8 @@
 
 .tabs { composes: tabs from "../top-lists/top-lists.module.css"; margin-bottom: 16px; }
 .tab { composes: tab from "../top-lists/top-lists.module.css"; text-decoration: none; text-align: center; }
-.tab[aria-current="page"] { background: var(--cream); color: #0f2419; }
+/* The pointer rests on a tab just clicked: hover must not turn its label cream on cream. */
+.tab[aria-current="page"], .tab[aria-current="page"]:hover { background: var(--cream); color: #0f2419; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .filter { composes: filter from "../top-lists/top-lists.module.css"; }
@@ -83,7 +84,7 @@
 .candidate img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 9px; display: block; background: rgba(255, 255, 255, 0.04); }
 .candidateText { display: grid; gap: 4px; min-width: 0; }
 .candidateCredit { margin: 0; font-size: 13px; font-weight: 700; }
-.candidateCredit a { color: var(--cream); }
+.candidateCredit a, .candidateMeta a { color: var(--cream); }
 .candidateMeta {
   margin: 0;
   color: var(--muted);
