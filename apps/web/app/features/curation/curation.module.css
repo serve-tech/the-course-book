@@ -111,3 +111,34 @@
   font: 600 13px "DM Sans", Arial, sans-serif;
 }
 .source select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* A photo's buttons: Preview beside the choice. */
+.candidateActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.candidateActions > * { flex: 1 1 auto; }
+
+/* Suggested photos: wider cards than the picker's, since each carries its reason. */
+.suggestions { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); margin-top: 14px; }
+.suggestionCourse { margin: 0; font: 600 18px / 1.25 var(--font-display); }
+.suggestionCourse a { color: var(--cream); text-decoration: none; }
+.suggestionCourse a:hover { color: var(--gold); }
+.suggestionWhy { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
+.confidence {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+[data-confidence="high"] .confidence { border-color: rgba(199, 170, 107, 0.6); color: var(--gold); }
+.caution { margin: 0; color: #e8c48a; font-size: 12.5px; line-height: 1.45; }
+
+/* The preview dialog: wide enough to draw the course page's hero and a list at their real proportions. */
+div.previewModal { width: min(860px, 100%); max-height: 92vh; }
+.preview { display: grid; gap: 20px; margin-top: 14px; }
+.previewSample { display: grid; gap: 10px; min-width: 0; }
+.previewActions { display: flex; flex-wrap: wrap; gap: 8px; position: sticky; bottom: -26px; padding: 12px 0 26px; margin-bottom: -26px; background: rgb(16, 40, 28); }

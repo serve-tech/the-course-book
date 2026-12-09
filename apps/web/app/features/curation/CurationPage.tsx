@@ -1,5 +1,5 @@
 import type { Course } from "@coursebook/domain/catalog/course";
-import { MemberRole, type CommonsCandidate, type RoledMember } from "@coursebook/domain/curation/types";
+import { MemberRole, type CommonsCandidate, type PhotoProposal, type RoledMember } from "@coursebook/domain/curation/types";
 import { useState } from "react";
 import { Form, Link, useNavigate } from "react-router";
 import { cx } from "../../shared/lib/cx";
@@ -14,6 +14,7 @@ import { AvatarSize } from "../social/sizes";
 import { findList, topListSlug, type TopListRef } from "../top-lists/lists";
 import {
   BACK_TO_COURSE,
+  confidenceLabel,
   CURATION_LISTS,
   curatePath,
   CurationFilter,
@@ -23,9 +24,11 @@ import {
   photoProgress,
   pickerReturn,
   sourceTitle,
+  suggestedTabLabel,
   type CurationEntry,
 } from "./curation";
 import styles from "./curation.module.css";
+import { PhotoPreview } from "./PhotoPreview";
 
 /** Reply shape of the curator screen's action. */
 export interface CurationReply {
@@ -36,11 +39,13 @@ export interface CurationReply {
   courseId?: string;
 }
 
-/** What the curator screen's loader found. */
+/** What the curator screen's loader found; `suggested` is how many suggested photos are waiting. */
 export type CurationView =
-  | { role: MemberRole; tab: CurationTab.Curators; members: RoledMember[] }
+  | { role: MemberRole; suggested: number; tab: CurationTab.Curators; members: RoledMember[] }
+  | { role: MemberRole; suggested: number; tab: CurationTab.Suggested; proposals: PhotoProposal[] }
   | {
       role: MemberRole;
+      suggested: number;
       tab: CurationTab.Photos;
       /** The published list being worked through; null for members' rankings. */
       source: TopListRef | null;
@@ -53,8 +58,10 @@ const ACTION = "/curate";
 /**
  * The curator screen (decision 2026-11-13): the courses members rank, or a
  * national published list's, with how far their photos have come; a
- * Wikimedia Commons search for one course; and, for admins, who curates.
- * Photos come only from Commons until uploads arrive with R2 (#67).
+ * Wikimedia Commons search for one course; the photos the finder suggests,
+ * to approve or dismiss (decision 2026-12-09); and, for admins, who
+ * curates. Any photo can be previewed on the app's own screens before it is
+ * picked. Photos come only from Commons until uploads arrive with R2 (#67).
  *
  * @param view - What the route's loader found.
  * @param notify - Shows the outcome of a change as a toast.
@@ -83,18 +90,23 @@ export function CurationPage({ view, notify }: { view: CurationView; notify: (me
           )
         }
       />
-      {admin && (
-        <nav className={styles.tabs} aria-label="Curation">
-          <Link to={ACTION} className={styles.tab} aria-current={view.tab === CurationTab.Photos ? "page" : undefined}>
-            Photos
-          </Link>
+      <nav className={styles.tabs} aria-label="Curation">
+        <Link to={ACTION} className={styles.tab} aria-current={view.tab === CurationTab.Photos ? "page" : undefined}>
+          Photos
+        </Link>
+        <Link to={ACTION + "?tab=" + CurationTab.Suggested} className={styles.tab} aria-current={view.tab === CurationTab.Suggested ? "page" : undefined}>
+          {suggestedTabLabel(view.suggested)}
+        </Link>
+        {admin && (
           <Link to={ACTION + "?tab=" + CurationTab.Curators} className={styles.tab} aria-current={view.tab === CurationTab.Curators ? "page" : undefined}>
             Curators
           </Link>
-        </nav>
-      )}
+        )}
+      </nav>
       {view.tab === CurationTab.Curators ? (
         <Curators members={view.members} notify={notify} />
+      ) : view.tab === CurationTab.Suggested ? (
+        <Suggestions proposals={view.proposals} notify={notify} />
       ) : view.picking ? (
         <PhotoPicker {...view.picking} source={view.source} notify={notify} />
       ) : (
@@ -189,9 +201,42 @@ function PhotoPicker({
     if (reply.ok && reply.courseId) void navigate(back.path);
   });
   const pendingFile = action.busy ? action.fetcher.formData?.get("file") : null;
+  const [previewing, setPreviewing] = useState<CommonsCandidate | null>(null);
 
   return (
     <div className={styles.picker}>
+      {previewing && (
+        <PhotoPreview
+          course={course}
+          candidate={previewing}
+          onClose={() => {
+            setPreviewing(null);
+          }}
+          actions={
+            <>
+              <button
+                type="button"
+                className={styles.button}
+                disabled={action.busy}
+                onClick={() => {
+                  action.submit({ intent: "set-photo", courseId: course.id, file: previewing.file });
+                }}
+              >
+                {action.busy ? "Saving…" : "Use this photo"}
+              </button>
+              <button
+                type="button"
+                className={cx(styles.button, styles.buttonGhost)}
+                onClick={() => {
+                  setPreviewing(null);
+                }}
+              >
+                Keep looking
+              </button>
+            </>
+          }
+        />
+      )}
       <Link to={back.path} className={styles.back}>
         ← {back.label}
       </Link>
@@ -258,16 +303,29 @@ function PhotoPicker({
                       {candidate.description && " · " + candidate.description}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className={cx(styles.button, current && styles.buttonGhost)}
-                    disabled={current || action.busy}
-                    onClick={() => {
-                      action.submit({ intent: "set-photo", courseId: course.id, file: candidate.file });
-                    }}
-                  >
-                    {current ? "Current photo" : pendingFile === candidate.file ? "Saving…" : "Use this photo"}
-                  </button>
+                  <div className={styles.candidateActions}>
+                    {!current && (
+                      <button
+                        type="button"
+                        className={cx(styles.button, styles.buttonGhost)}
+                        onClick={() => {
+                          setPreviewing(candidate);
+                        }}
+                      >
+                        Preview
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={cx(styles.button, current && styles.buttonGhost)}
+                      disabled={current || action.busy}
+                      onClick={() => {
+                        action.submit({ intent: "set-photo", courseId: course.id, file: candidate.file });
+                      }}
+                    >
+                      {current ? "Current photo" : pendingFile === candidate.file ? "Saving…" : "Use this photo"}
+                    </button>
+                  </div>
                 </li>
               );
             })}
@@ -275,6 +333,135 @@ function PhotoPicker({
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * The photos the finder suggests, surest first: each with why it was picked
+ * and what to check, and a preview on the app's own screens before it is
+ * approved. Approving sets the course's photo; dismissing keeps the file
+ * from being suggested for that course again.
+ */
+function Suggestions({ proposals, notify }: { proposals: readonly PhotoProposal[]; notify: (message: string) => void }) {
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const action = useActionFetcher<CurationReply>(ACTION, (reply) => {
+    notify(reply.error ?? reply.message ?? "Done");
+    if (reply.ok) setPreviewId(null);
+  });
+  // Looked up on each render, so the preview closes by itself once its suggestion leaves the list.
+  const previewing = proposals.find((proposal) => proposal.id === previewId) ?? null;
+  const pendingId = action.busy ? action.fetcher.formData?.get("proposalId") : null;
+  const approve = (proposal: PhotoProposal) => {
+    action.submit({ intent: "set-photo", courseId: proposal.course.id, file: proposal.candidate.file, proposalId: proposal.id });
+  };
+  const dismiss = (proposal: PhotoProposal) => {
+    action.submit({ intent: "dismiss-proposal", proposalId: proposal.id });
+  };
+
+  if (proposals.length === 0)
+    return (
+      <p className={styles.quiet}>
+        No suggested photos are waiting. To add one yourself, open <Link to={ACTION}>Photos</Link> and pick a course.
+      </p>
+    );
+  return (
+    <>
+      {previewing && (
+        <PhotoPreview
+          course={previewing.course}
+          candidate={previewing.candidate}
+          onClose={() => {
+            setPreviewId(null);
+          }}
+          actions={
+            <>
+              <button
+                type="button"
+                className={styles.button}
+                disabled={action.busy}
+                onClick={() => {
+                  approve(previewing);
+                }}
+              >
+                {action.busy ? "Saving…" : "Use this photo"}
+              </button>
+              <button
+                type="button"
+                className={cx(styles.button, styles.buttonGhost)}
+                onClick={() => {
+                  setPreviewId(null);
+                }}
+              >
+                Keep looking
+              </button>
+            </>
+          }
+        />
+      )}
+      <p className={styles.quiet}>
+        Photos found for courses that have none, strongest matches first. Preview one to see it on the course's page and in a list; nothing changes for members
+        until you use it.
+      </p>
+      <ul className={cx(styles.candidates, styles.suggestions)} aria-label="Suggested photos">
+        {proposals.map((proposal) => {
+          const { course, candidate } = proposal;
+          const busy = pendingId === proposal.id;
+          return (
+            <li key={proposal.id} className={styles.candidate} data-confidence={proposal.confidence}>
+              <img src={candidate.thumbUrl} alt={candidate.description || candidate.file} loading="lazy" />
+              <div className={styles.candidateText}>
+                <h2 className={styles.suggestionCourse}>
+                  <Link to={coursePath(course.id)}>{course.name}</Link>
+                </h2>
+                <p className={styles.coursePlace}>{course.location}</p>
+                <p className={styles.suggestionWhy}>
+                  <span className={styles.confidence}>{confidenceLabel(proposal.confidence)}</span> {proposal.reason}
+                </p>
+                {proposal.caution && <p className={styles.caution}>Check: {proposal.caution}</p>}
+                {course.photo && <p className={styles.caution}>This course already has a photo; using this one replaces it.</p>}
+                <p className={styles.candidateMeta}>
+                  <a href={candidate.sourceUrl} target="_blank" rel="noreferrer">
+                    {candidate.credit}
+                  </a>{" "}
+                  · {candidate.license} · {candidate.width} × {candidate.height}
+                </p>
+              </div>
+              <div className={styles.candidateActions}>
+                <button
+                  type="button"
+                  className={cx(styles.button, styles.buttonGhost)}
+                  onClick={() => {
+                    setPreviewId(proposal.id);
+                  }}
+                >
+                  Preview
+                </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  disabled={action.busy}
+                  onClick={() => {
+                    approve(proposal);
+                  }}
+                >
+                  {busy && action.fetcher.formData?.get("intent") === "set-photo" ? "Saving…" : "Use this photo"}
+                </button>
+                <button
+                  type="button"
+                  className={cx(styles.button, styles.buttonGhost)}
+                  disabled={action.busy}
+                  onClick={() => {
+                    dismiss(proposal);
+                  }}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
