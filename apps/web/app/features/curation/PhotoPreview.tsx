@@ -20,13 +20,27 @@ import styles from "./curation.module.css";
  * @param course - The course the photo is for.
  * @param candidate - The Commons photo being tried.
  * @param actions - The buttons under the samples, e.g. "Use this photo".
+ * @param switcher - The course's other photos to turn to, shown above the samples; omitted when there is only this one.
  * @param onClose - Closes the preview without changing anything.
  */
-export function PhotoPreview({ course, candidate, actions, onClose }: { course: Course; candidate: CommonsCandidate; actions: ReactNode; onClose: () => void }) {
+export function PhotoPreview({
+  course,
+  candidate,
+  actions,
+  switcher = null,
+  onClose,
+}: {
+  course: Course;
+  candidate: CommonsCandidate;
+  actions: ReactNode;
+  switcher?: ReactNode;
+  onClose: () => void;
+}) {
   const sample = previewCourse(course, candidate);
   return (
     <Modal id="photoPreview" eyebrow="Preview · nothing is saved yet" title={course.name} onClose={onClose} className={styles.previewModal ?? ""} dismissBackdrop>
       <div className={styles.preview}>
+        {switcher}
         <section className={styles.previewSample} aria-labelledby="preview-page">
           <h3 id="preview-page" className={styles.subheading}>
             On the course's page

@@ -1,9 +1,9 @@
 import { getToken } from "@clerk/react-router";
-import { canCurate, confidenceFrom, MemberRole, roleFrom, type CommonsCandidate, type PhotoProposal } from "@coursebook/domain/curation/types";
+import { canCurate, confidenceFrom, MemberRole, roleFrom, type CommonsCandidate, type CoursePhotoOptions } from "@coursebook/domain/curation/types";
 import { data } from "react-router";
 import { z } from "zod";
 import type { Route } from "./+types/curate";
-import { BACK_TO_COURSE, commonsQuery, curationList, CurationTab, membersNote, type CurationEntry } from "../features/curation/curation";
+import { BACK_TO_COURSE, commonsQuery, curationList, CurationTab, membersNote, optionCounts, type CurationEntry } from "../features/curation/curation";
 import { listEntries } from "../features/top-lists/lists";
 import { CurationPage, type CurationReply } from "../features/curation/CurationPage";
 import { api, ApiError, expectOk, unwrap } from "../lib/api";
@@ -17,9 +17,9 @@ import { useShell } from "../shared/ui/shell";
  * national published list (`?from=world`), and their photos; a Wikimedia
  * Commons search for one course (`?course=<id>`, with `q` to search for
  * something other than its name, and `back=course` to return to the course's
- * page); the photos the finder suggests (`?tab=suggested`, decision
- * 2026-12-09); and, for admins, who curates (`?tab=curators`). Decision
- * 2026-11-13.
+ * page); the photos the finder suggests, course by course
+ * (`?tab=suggested`, decision 2026-12-09); and, for admins, who curates
+ * (`?tab=curators`). Decision 2026-11-13.
  */
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   if (!(await getToken())) return null;
@@ -27,20 +27,19 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const role = roleFrom(unwrap(await api.GET("/v1/me")).role);
   if (!canCurate(role)) throw data({ error: "Only curators can change course photos." }, { status: 403 });
 
-  // Every tab shows how many suggestions are waiting, so they are read on each load.
-  const proposals: PhotoProposal[] = unwrap(await api.GET("/v1/curation/photo-proposals")).proposals.map((proposal) => ({
-    ...proposal,
-    course: fromApiCourse(proposal.course),
-    confidence: confidenceFrom(proposal.confidence),
+  // Every tab shows how many courses are waiting for a choice, so the options are read on each load.
+  const options: CoursePhotoOptions[] = unwrap(await api.GET("/v1/curation/photo-options")).courses.map((entry) => ({
+    course: fromApiCourse(entry.course),
+    options: entry.options.map((option) => ({ ...option, confidence: confidenceFrom(option.confidence) })),
   }));
-  const suggested = proposals.length;
+  const suggested = optionCounts(options).undecided;
   const tab = url.searchParams.get("tab");
   if (tab === CurationTab.Curators) {
     if (role !== MemberRole.Admin) throw data({ error: "Only admins can change who curates." }, { status: 403 });
     const { members } = unwrap(await api.GET("/v1/admin/members"));
     return { role, suggested, tab: CurationTab.Curators, members: members.map((entry) => ({ member: entry.member, role: roleFrom(entry.role) })) } as const;
   }
-  if (tab === CurationTab.Suggested) return { role, suggested, tab: CurationTab.Suggested, proposals } as const;
+  if (tab === CurationTab.Suggested) return { role, suggested, tab: CurationTab.Suggested, courses: options } as const;
 
   const source = curationList(url.searchParams.get("from"));
   // Revalidate (ETag) instead of using the browser's copy, which may be an
@@ -77,7 +76,8 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 const intentSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("set-photo"), courseId: z.uuid(), file: z.string().min(1) }),
   z.object({ intent: z.literal("remove-photo"), courseId: z.uuid() }),
-  z.object({ intent: z.literal("dismiss-proposal"), proposalId: z.uuid() }),
+  // `courseId` only tells the screen which course is busy; the suggestion's id is what is dismissed.
+  z.object({ intent: z.literal("dismiss-proposal"), proposalId: z.uuid(), courseId: z.uuid().optional() }),
   z.object({ intent: z.literal("set-role"), username: z.string().min(1), role: z.enum(["member", "curator"]) }),
 ]);
 
@@ -100,7 +100,7 @@ export async function clientAction({ request }: Route.ClientActionArgs): Promise
       }
       case "dismiss-proposal": {
         expectOk(await api.DELETE("/v1/curation/photo-proposals/{proposalId}", { params: { path: { proposalId: form.proposalId } } }));
-        return { ok: true, message: "Suggestion dismissed" };
+        return { ok: true, message: "Photo dismissed" };
       }
       case "set-role": {
         const result = unwrap(

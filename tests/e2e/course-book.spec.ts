@@ -1,11 +1,12 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createClerkClient } from "@clerk/backend";
-import { coursePhotoProposals, userCourses, users } from "@coursebook/api/db/schema";
+import { coursePhotoProposals, coursePhotos, userCourses, users } from "@coursebook/api/db/schema";
+import { PhotoSource } from "@coursebook/api/domain/course-photo";
 import { FriendshipStatus } from "@coursebook/api/domain/friendship";
 import { MemberRole, ProposalConfidence, ProposalStatus } from "@coursebook/domain/curation/types";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { clerk } from "@clerk/testing/playwright";
 import { authAvailable, clerkAvailable, signInAs } from "./auth";
 import {
@@ -722,14 +723,13 @@ test.describe("signed in", () => {
     await expect(row(page, "Fallback Test Links")).toContainText("2 rounds");
   });
 
-  test("a curator previews a suggested photo on the app's own screens, then dismisses it", async ({ page, baseURL }, testInfo) => {
+  test("a curator works through suggested photos a course at a time, turning between a course's photos", async ({ page, baseURL }, testInfo) => {
     const { owner } = members();
-    // The app's own icon stands in for a Commons photo, so the scenario needs no other host.
-    const image = new URL("icon-180.png", baseURL).toString();
-    await db.delete(coursePhotoProposals);
-    await db.insert(coursePhotoProposals).values({
-      courseId: fixtureCourses.gamma.id,
-      commonsFile: "File:Test Gamma Links 7th.jpg",
+    // The app's own icons stand in for Commons photos, so the scenario needs no other host.
+    const [icon, favicon] = [new URL("icon-180.png", baseURL).toString(), new URL("favicon.png", baseURL).toString()];
+    const suggestion = (courseId: string, file: string, image: string, confidence: ProposalConfidence, reason: string, caution: string | null) => ({
+      courseId,
+      commonsFile: "File:" + file,
       thumbUrl: image,
       url: image,
       width: 2000,
@@ -737,52 +737,109 @@ test.describe("signed in", () => {
       credit: "Ana Example",
       license: "CC BY-SA 4.0",
       licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Test_Gamma_Links_7th.jpg",
-      description: "The 7th green",
-      confidence: ProposalConfidence.Medium,
-      reason: "Named as the 7th green.",
-      caution: "The club has two courses.",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:" + file.replaceAll(" ", "_"),
+      description: reason,
+      confidence,
+      reason,
+      caution,
+    });
+    const { gamma, beta } = fixtureCourses;
+    const inUse = suggestion(beta.id, "Test Beta Links 1st.jpg", icon, ProposalConfidence.High, "Named as the 1st tee.", null);
+    await db.delete(coursePhotoProposals);
+    await db.delete(coursePhotos).where(inArray(coursePhotos.courseId, [gamma.id, beta.id]));
+    await db.insert(coursePhotoProposals).values([
+      suggestion(gamma.id, "Test Gamma Links 7th.jpg", icon, ProposalConfidence.High, "Named as the 7th green.", null),
+      suggestion(gamma.id, "Test Gamma clubhouse.jpg", favicon, ProposalConfidence.Low, "The clubhouse.", "Shows the clubhouse, not the course."),
+      // Beta's photo was chosen earlier from two options; the other is kept to switch to.
+      { ...inUse, status: ProposalStatus.Approved, decidedBy: owner.id },
+      suggestion(beta.id, "Test Beta Links 9th.jpg", favicon, ProposalConfidence.Medium, "The 9th, from behind.", null),
+    ]);
+    await db.insert(coursePhotos).values({
+      courseId: beta.id,
+      source: PhotoSource.Commons,
+      url: inUse.url,
+      width: inUse.width,
+      height: inUse.height,
+      credit: inUse.credit,
+      license: inUse.license,
+      licenseUrl: inUse.licenseUrl,
+      sourceUrl: inUse.sourceUrl,
+      commonsFile: inUse.commonsFile,
+      setBy: owner.id,
     });
     await db.update(users).set({ role: MemberRole.Curator }).where(eq(users.id, owner.id));
     try {
       await signInAs(page, owner);
       await page.goto("/curate");
+      // One course still needs a choice, whatever the number of photos found for it.
       await page.getByRole("navigation", { name: "Curation" }).getByRole("link", { name: "Suggested (1)" }).click();
       await expect(page).toHaveURL(/tab=suggested/);
       // The pointer is still on the tab just clicked; its label must stay readable.
       await expect(page.getByRole("link", { name: "Suggested (1)" })).toHaveCSS("color", "rgb(15, 36, 25)");
 
-      const card = page.getByRole("list", { name: "Suggested photos" }).getByRole("listitem");
-      await expect(card).toHaveCount(1);
-      await expect(card.getByRole("heading", { name: fixtureCourses.gamma.name })).toBeVisible();
-      await expect(card).toContainText("Right club");
+      const cards = page.getByRole("list", { name: "Courses with suggested photos" }).locator("> li");
+      await expect(cards).toHaveCount(1);
+      const card = cards.first();
+      await expect(card.getByRole("heading", { name: gamma.name })).toBeVisible();
+      await expect(card).toContainText("Strong match");
       await expect(card).toContainText("Named as the 7th green.");
-      await expect(card).toContainText("Check: The club has two courses.");
+      const switcher = card.getByRole("group", { name: "Photos for " + gamma.name });
+      await switcher.getByRole("button", { name: "Photo 2 of 2" }).click();
+      await expect(card).toContainText("Weak photo");
+      await expect(card).toContainText("Check: Shows the clubhouse, not the course.");
       await page.screenshot({ path: testInfo.outputPath("suggested.png"), fullPage: true });
 
+      // The preview opens on the photo the card is turned to, and turns between the course's photos.
       await card.getByRole("button", { name: "Preview" }).click();
-      const preview = page.getByRole("dialog", { name: fixtureCourses.gamma.name });
-      await expect(preview.getByRole("img", { name: "Preview of " + fixtureCourses.gamma.name })).toHaveAttribute("src", image);
+      const preview = page.getByRole("dialog", { name: gamma.name });
+      const hero = preview.getByRole("img", { name: "Preview of " + gamma.name });
+      await expect(hero).toHaveAttribute("src", favicon);
+      await preview.getByRole("button", { name: "Photo 1 of 2" }).click();
+      await expect(hero).toHaveAttribute("src", icon);
       await expect(preview.locator("li[data-featured]")).toHaveCount(1);
-      await expect(preview.getByRole("listitem")).toHaveCount(2);
       await expect(preview.getByRole("button", { name: "Use this photo" })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath("preview.png") });
       await preview.getByRole("listitem").last().scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath("preview-lists.png") });
       // Previewing saves nothing: the course still has no photo.
-      const [pending] = await db.select({ status: coursePhotoProposals.status }).from(coursePhotoProposals);
-      expect(pending?.status).toBe(ProposalStatus.Pending);
+      await expect(db.select().from(coursePhotos).where(eq(coursePhotos.courseId, gamma.id))).resolves.toHaveLength(0);
 
       await preview.getByRole("button", { name: "Keep looking" }).click();
       await expect(preview).toHaveCount(0);
+      // The card stayed on the photo turned to in the preview; dismiss the clubhouse instead.
+      await expect(card).toContainText("Strong match");
+      await switcher.getByRole("button", { name: "Photo 2 of 2" }).click();
       await card.getByRole("button", { name: "Dismiss" }).click();
-      await expect(page.getByText("No suggested photos are waiting.")).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Curation" }).getByRole("link", { name: "Suggested", exact: true })).toBeVisible();
-      const [dismissed] = await db.select({ status: coursePhotoProposals.status, decidedBy: coursePhotoProposals.decidedBy }).from(coursePhotoProposals);
-      expect(dismissed).toEqual({ status: ProposalStatus.Dismissed, decidedBy: owner.id });
+      // The course stays, with the one photo left and nothing to turn between.
+      await expect(card).toContainText("Named as the 7th green.");
+      await expect(switcher).toHaveCount(0);
+      const dismissed = await db
+        .select({ status: coursePhotoProposals.status, decidedBy: coursePhotoProposals.decidedBy })
+        .from(coursePhotoProposals)
+        .where(eq(coursePhotoProposals.commonsFile, "File:Test Gamma clubhouse.jpg"));
+      expect(dismissed).toEqual([{ status: ProposalStatus.Dismissed, decidedBy: owner.id }]);
+
+      // A course with a photo keeps its other photos under Chosen, to switch to.
+      await page.getByRole("button", { name: "Chosen (1)" }).click();
+      await expect(cards).toHaveCount(1);
+      await expect(card.getByRole("heading", { name: beta.name })).toBeVisible();
+      await expect(card.getByRole("button", { name: "In use", exact: true })).toBeDisabled();
+      await expect(card.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
+      await expect(card.getByRole("button", { name: "Photo 1 of 2, in use" })).toHaveAttribute("aria-pressed", "true");
+      await card.getByRole("button", { name: "Photo 2 of 2" }).click();
+      await expect(card).toContainText("The 9th, from behind.");
+      await expect(card.getByRole("button", { name: "Use this photo" })).toBeEnabled();
+      await page.screenshot({ path: testInfo.outputPath("chosen.png"), fullPage: true });
+
+      await page.getByRole("searchbox", { name: "Find a course" }).fill("gamma");
+      await expect(page.getByText("No course here matches “gamma”.")).toBeVisible();
+      await page.getByRole("button", { name: "All (2)" }).click();
+      await expect(cards).toHaveCount(1);
+      await expect(card.getByRole("heading", { name: gamma.name })).toBeVisible();
     } finally {
       await db.update(users).set({ role: MemberRole.Member }).where(eq(users.id, owner.id));
       await db.delete(coursePhotoProposals);
+      await db.delete(coursePhotos).where(inArray(coursePhotos.courseId, [gamma.id, beta.id]));
     }
   });
 });

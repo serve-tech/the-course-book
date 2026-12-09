@@ -1,5 +1,5 @@
 import { courseSchema, type CoursePhoto } from "@coursebook/domain/catalog/course";
-import { ProposalConfidence } from "@coursebook/domain/curation/types";
+import { ProposalConfidence, type PhotoOption } from "@coursebook/domain/curation/types";
 import { describe, expect, it } from "vitest";
 import {
   commonsQuery,
@@ -8,11 +8,18 @@ import {
   curationList,
   CurationFilter,
   filterCourses,
+  filterOptionCourses,
+  hasOtherPhoto,
   membersNote,
   openingFilter,
+  openingOptionsFilter,
+  optionBadge,
+  optionCounts,
+  OptionsFilter,
   photoProgress,
   pickerReturn,
   previewCourse,
+  shownOption,
   suggestedTabLabel,
 } from "./curation";
 
@@ -146,5 +153,75 @@ describe("suggestion labels", () => {
     [14, "Suggested (14)"],
   ])("labels the tab for %i waiting as %s", (waiting, label) => {
     expect(suggestedTabLabel(waiting)).toBe(label);
+  });
+});
+
+describe("a course's photo options", () => {
+  const option = (id: string, confidence: ProposalConfidence, current = false): PhotoOption => ({
+    id,
+    candidate: { file: "File:" + id + ".jpg", thumbUrl: "https://x/t.jpg", url: "https://x/u.jpg", width: 2000, height: 1333, credit: "Ana", license: "CC BY 2.0", licenseUrl: null, sourceUrl: "https://x/" + id, description: "" },
+    confidence,
+    reason: "Named as this course.",
+    caution: null,
+    current,
+  });
+  const withOptions = (id: string, name: string, withPhoto: boolean, options: PhotoOption[]) => ({
+    course: courseSchema.parse({ id, name, location: "Ayrshire, Scotland", photo: withPhoto ? photo : null }),
+    options,
+  });
+  const waiting = withOptions("w", "Kiawah Island", false, [option("w1", ProposalConfidence.High), option("w2", ProposalConfidence.Low)]);
+  const chosen = withOptions("c", "Royal Troon", true, [option("c1", ProposalConfidence.High), option("c2", ProposalConfidence.Medium, true)]);
+  const byHand = withOptions("h", "Arcadia Bluffs", true, [option("h1", ProposalConfidence.Low)]);
+  const all = [waiting, chosen, byHand];
+  const ids = (filter: OptionsFilter, kept: string[] = [], find = "") => filterOptionCourses(all, filter, new Set(kept), find).map((item) => item.course.id);
+
+  it("counts the courses that need a choice and those with a photo", () => {
+    expect(optionCounts(all)).toEqual({ undecided: 1, chosen: 2 });
+    expect(optionCounts([])).toEqual({ undecided: 0, chosen: 0 });
+  });
+
+  it.each([
+    { name: "a course still needs a choice", courses: all, filter: OptionsFilter.Undecided },
+    { name: "every course has a photo", courses: [chosen, byHand], filter: OptionsFilter.All },
+    { name: "there are none", courses: [], filter: OptionsFilter.All },
+  ])("opens on $filter when $name", ({ courses, filter }) => {
+    expect(openingOptionsFilter(courses)).toBe(filter);
+  });
+
+  it.each([
+    { filter: OptionsFilter.Undecided, expected: ["w"] },
+    { filter: OptionsFilter.Chosen, expected: ["c", "h"] },
+    { filter: OptionsFilter.All, expected: ["w", "c", "h"] },
+  ])("$filter shows $expected in the order given", ({ filter, expected }) => {
+    expect(ids(filter)).toEqual(expected);
+  });
+
+  it("keeps a course decided during this look where it was, whatever the filter", () => {
+    expect(ids(OptionsFilter.Undecided, ["c"])).toEqual(["w", "c"]);
+    expect(ids(OptionsFilter.Chosen, ["w"])).toEqual(["w", "c", "h"]);
+  });
+
+  it("finds courses by name or place, ignoring case and outer spaces, kept or not", () => {
+    expect(ids(OptionsFilter.All, [], "  TROON ")).toEqual(["c"]);
+    expect(ids(OptionsFilter.All, [], "ayrshire")).toEqual(["w", "c", "h"]);
+    expect(ids(OptionsFilter.Undecided, ["c"], "kiawah")).toEqual(["w"]);
+    expect(ids(OptionsFilter.All, [], "zzz")).toEqual([]);
+  });
+
+  it("shows the option turned to, else the one in use, else the surest", () => {
+    expect(shownOption(chosen.options, "c1")?.id).toBe("c1");
+    expect(shownOption(chosen.options, null)?.id).toBe("c2");
+    expect(shownOption(chosen.options, "gone")?.id).toBe("c2");
+    expect(shownOption(waiting.options, null)?.id).toBe("w1");
+    expect(shownOption([], null)).toBeNull();
+  });
+
+  it("badges the option in use, and the others by how sure the finder is", () => {
+    expect(optionBadge(option("x", ProposalConfidence.Low, true))).toBe("In use");
+    expect(optionBadge(option("x", ProposalConfidence.Medium))).toBe("Right club");
+  });
+
+  it("tells a photo picked by hand from one of the options", () => {
+    expect([waiting, chosen, byHand].map(hasOtherPhoto)).toEqual([false, false, true]);
   });
 });
