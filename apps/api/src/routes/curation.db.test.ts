@@ -9,6 +9,7 @@ import {
   CurationCoursesSchema,
   MeSchema,
   MyCoursesSchema,
+  PhotoOptionsSchema,
   PhotoProposalsSchema,
   RoledMemberSchema,
   RoledMembersSchema,
@@ -284,7 +285,67 @@ describe("suggested photos", () => {
     expect(proposals.map((proposal) => proposal.id)).toEqual([pineHigh, augustaLow]);
   });
 
-  it("answers 404 for an unknown suggestion and for one already approved", async () => {
+  it("groups a curator's options by course, surest first, and marks the one in use", async () => {
+    const { t, curator, pine, augusta, pineHigh, pineMedium, augustaLow } = await suggested();
+    const before = PhotoOptionsSchema.parse((await t.get("/v1/curation/photo-options", curator)).body);
+    expect(before.courses.map((entry) => [entry.course.id, entry.options.map((option) => option.id)])).toEqual([
+      [pine, [pineHigh, pineMedium]],
+      [augusta, [augustaLow]],
+    ]);
+    expect(before.courses[0]?.options[1]).toMatchObject({
+      candidate: { file: arcadiaPhoto.file, url: arcadiaPhoto.url },
+      confidence: "medium",
+      reason: "Named as this course.",
+      caution: "Check the hole.",
+      current: false,
+    });
+
+    // Choosing one keeps the course and both options, in the same order, so the curator can switch.
+    await t.send("PUT", "/v1/courses/" + pine + "/photo", { commonsFile: arcadiaPhoto.file }, curator);
+    const after = PhotoOptionsSchema.parse((await t.get("/v1/curation/photo-options", curator)).body);
+    expect(after.courses[0]?.course.photo?.sourceUrl).toBe(arcadiaPhoto.sourceUrl);
+    expect(after.courses[0]?.options.map((option) => [option.id, option.current])).toEqual([
+      [pineHigh, false],
+      [pineMedium, true],
+    ]);
+
+    await t.send("PUT", "/v1/courses/" + pine + "/photo", { commonsFile: secondPhoto.file }, curator);
+    const switched = PhotoOptionsSchema.parse((await t.get("/v1/curation/photo-options", curator)).body);
+    expect(switched.courses[0]?.options.map((option) => [option.id, option.current])).toEqual([
+      [pineHigh, true],
+      [pineMedium, false],
+    ]);
+    await db.delete(coursePhotos).where(eq(coursePhotos.courseId, pine));
+  });
+
+  it("drops a dismissed option, lets one used earlier be dismissed, and brings one back when it is picked by hand", async () => {
+    const { t, curator, pine, pineHigh, pineMedium } = await suggested();
+    await t.send("PUT", "/v1/courses/" + pine + "/photo", { commonsFile: arcadiaPhoto.file }, curator);
+    await t.send("PUT", "/v1/courses/" + pine + "/photo", { commonsFile: secondPhoto.file }, curator);
+    // pineMedium was used, then replaced: it can go.
+    expect((await t.send("DELETE", "/v1/curation/photo-proposals/" + pineMedium, undefined, curator)).status).toBe(204);
+    const options = async () =>
+      PhotoOptionsSchema.parse((await t.get("/v1/curation/photo-options", curator)).body)
+        .courses.find((entry) => entry.course.id === pine)
+        ?.options.map((option) => [option.id, option.current]);
+    await expect(options()).resolves.toEqual([[pineHigh, true]]);
+
+    await t.send("PUT", "/v1/courses/" + pine + "/photo", { commonsFile: arcadiaPhoto.file }, curator);
+    await expect(options()).resolves.toEqual([
+      [pineHigh, false],
+      [pineMedium, true],
+    ]);
+    await db.delete(coursePhotos).where(eq(coursePhotos.courseId, pine));
+  });
+
+  it("keeps members out of the options", async () => {
+    const { t, member } = await suggested();
+    const response = await t.get("/v1/curation/photo-options", member);
+    expect(response.status).toBe(403);
+    expect(ApiErrorSchema.parse(response.body).error.code).toBe(ErrorCode.CuratorRequired);
+  });
+
+  it("answers 404 for an unknown suggestion and for the one in use", async () => {
     const { t, curator, pine, pineHigh } = await suggested();
     await t.send("PUT", "/v1/courses/" + pine + "/photo", { commonsFile: secondPhoto.file }, curator);
     for (const id of ["00000000-0000-4000-8000-000000000000", pineHigh]) {

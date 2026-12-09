@@ -7,6 +7,7 @@ import {
   dismissPhotoProposal,
   listCurationCourses,
   listMemberRoles,
+  listPhotoOptions,
   listPhotoProposals,
   removeCoursePhoto,
   searchCommonsPhotos,
@@ -15,6 +16,7 @@ import {
 } from "../contract/routes";
 import type { AppEnv } from "../http/env";
 import {
+  coursePhotoOptions,
   curationCourses,
   dismissProposal,
   memberRoles,
@@ -57,6 +59,12 @@ export function registerCurationRoutes(app: OpenAPIHono<AppEnv>, deps: AppDepend
     const user = await requireUser(c, deps.provisioner);
     const proposals = await pendingProposals(deps.db, user.id);
     return c.json({ proposals: proposals.map((proposal) => ({ ...proposal, course: toContractCourse(proposal.course) })) }, 200);
+  });
+
+  app.openapi(guarded(listPhotoOptions), async (c) => {
+    const user = await requireUser(c, deps.provisioner);
+    const courses = await coursePhotoOptions(deps.db, user.id);
+    return c.json({ courses: courses.map((entry) => ({ course: toContractCourse(entry.course), options: entry.options })) }, 200);
   });
 
   app.openapi(guarded(dismissPhotoProposal), async (c) => {

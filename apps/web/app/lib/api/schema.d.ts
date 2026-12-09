@@ -537,6 +537,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/curation/photo-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Courses with the photos kept for them
+         * @description Every course the finder has suggested photos for, each with its options side by side: the suggestions no curator has dismissed, including the one in use. Choose or switch by sending an option's `candidate.file` to `setCoursePhoto`; drop one with `dismissPhotoProposal`. Curators and admins only.
+         */
+        get: operations["listPhotoOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/curation/photo-proposals/{proposalId}": {
         parameters: {
             query?: never;
@@ -549,7 +569,7 @@ export interface paths {
         post?: never;
         /**
          * Turn down a suggested course photo
-         * @description The file is not suggested for that course again. Succeeds when it was already dismissed. Curators and admins only.
+         * @description The file is not offered for that course again: one still waiting, or one used earlier that is no longer the course's photo. Succeeds when it was already dismissed. Curators and admins only.
          */
         delete: operations["dismissPhotoProposal"];
         options?: never;
@@ -1117,6 +1137,28 @@ export interface components {
             reason: string;
             /** @description What to check before approving, e.g. that it is not a sister course; null when nothing stands out. */
             caution: string | null;
+        };
+        PhotoOptions: {
+            /** @description Courses with photos kept for them: those whose best option is surest first, then by name. A course whose `photo` is null still needs a choice. */
+            courses: components["schemas"]["CoursePhotoOptions"][];
+        };
+        CoursePhotoOptions: {
+            course: components["schemas"]["Course"];
+            /** @description The photos kept for the course, surest first; at most one is `current`. */
+            options: components["schemas"]["PhotoOption"][];
+        };
+        PhotoOption: {
+            /** Format: uuid */
+            id: string;
+            candidate: components["schemas"]["CommonsCandidate"];
+            /** @description high, medium or low: how sure the finder is that the photo shows this course. New values may appear; treat an unknown one as low. */
+            confidence: string;
+            /** @description Why the finder picked this file. */
+            reason: string;
+            /** @description What to check before approving, e.g. that it is not a sister course; null when nothing stands out. */
+            caution: string | null;
+            /** @description Whether this file is the course's photo now. */
+            current: boolean;
         };
         RoledMembers: {
             /** @description Every active member, admins and curators first. */
@@ -3124,6 +3166,53 @@ export interface operations {
             };
         };
     };
+    listPhotoOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The courses and their options. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoOptions"];
+                };
+            };
+            /** @description No valid session: `unauthenticated`, or `account_deleted` after the account was deleted. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The Clerk account cannot use the app (`username_invalid`), or the member is not a curator or admin (`curator_required`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Another member holds the Clerk account's username: `username_taken`. Choose a different username. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     dismissPhotoProposal: {
         parameters: {
             query?: never;
@@ -3169,7 +3258,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description No suggestion with that id, or it was already approved: `proposal_not_found`. */
+            /** @description No suggestion with that id, or it is the course's photo now: `proposal_not_found`. */
             404: {
                 headers: {
                     [name: string]: unknown;

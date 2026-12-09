@@ -1541,6 +1541,77 @@
           "caution"
         ]
       },
+      "PhotoOptions": {
+        "type": "object",
+        "properties": {
+          "courses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoursePhotoOptions"
+            },
+            "description": "Courses with photos kept for them: those whose best option is surest first, then by name. A course whose `photo` is null still needs a choice."
+          }
+        },
+        "required": [
+          "courses"
+        ]
+      },
+      "CoursePhotoOptions": {
+        "type": "object",
+        "properties": {
+          "course": {
+            "$ref": "#/components/schemas/Course"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoOption"
+            },
+            "description": "The photos kept for the course, surest first; at most one is `current`."
+          }
+        },
+        "required": [
+          "course",
+          "options"
+        ]
+      },
+      "PhotoOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/CommonsCandidate"
+          },
+          "confidence": {
+            "type": "string",
+            "description": "high, medium or low: how sure the finder is that the photo shows this course. New values may appear; treat an unknown one as low."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the finder picked this file."
+          },
+          "caution": {
+            "type": "string",
+            "nullable": true,
+            "description": "What to check before approving, e.g. that it is not a sister course; null when nothing stands out."
+          },
+          "current": {
+            "type": "boolean",
+            "description": "Whether this file is the course's photo now."
+          }
+        },
+        "required": [
+          "id",
+          "candidate",
+          "confidence",
+          "reason",
+          "caution",
+          "current"
+        ]
+      },
       "RoledMembers": {
         "type": "object",
         "properties": {
@@ -4282,6 +4353,63 @@
         }
       }
     },
+    "/v1/curation/photo-options": {
+      "get": {
+        "operationId": "listPhotoOptions",
+        "tags": [
+          "Curation"
+        ],
+        "summary": "Courses with the photos kept for them",
+        "description": "Every course the finder has suggested photos for, each with its options side by side: the suggestions no curator has dismissed, including the one in use. Choose or switch by sending an option's `candidate.file` to `setCoursePhoto`; drop one with `dismissPhotoProposal`. Curators and admins only.",
+        "security": [
+          {
+            "ClerkSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The courses and their options.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `unauthenticated`, or `account_deleted` after the account was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The Clerk account cannot use the app (`username_invalid`), or the member is not a curator or admin (`curator_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another member holds the Clerk account's username: `username_taken`. Choose a different username.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/curation/photo-proposals/{proposalId}": {
       "delete": {
         "operationId": "dismissPhotoProposal",
@@ -4289,7 +4417,7 @@
           "Curation"
         ],
         "summary": "Turn down a suggested course photo",
-        "description": "The file is not suggested for that course again. Succeeds when it was already dismissed. Curators and admins only.",
+        "description": "The file is not offered for that course again: one still waiting, or one used earlier that is no longer the course's photo. Succeeds when it was already dismissed. Curators and admins only.",
         "security": [
           {
             "ClerkSession": []
@@ -4341,7 +4469,7 @@
             }
           },
           "404": {
-            "description": "No suggestion with that id, or it was already approved: `proposal_not_found`.",
+            "description": "No suggestion with that id, or it is the course's photo now: `proposal_not_found`.",
             "content": {
               "application/json": {
                 "schema": {

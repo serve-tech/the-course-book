@@ -5,13 +5,15 @@ import {
   ProposalConfidence,
   ProposalStatus,
   type CommonsCandidate,
+  type CoursePhotoOptions,
   type CurationCourse,
+  type PhotoOption,
   type PhotoProposal,
   type RoledMember,
 } from "@coursebook/domain/curation/types";
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, isNull, ne, sql } from "drizzle-orm";
 import type { Database, Executor } from "../db/client";
-import { coursePhotoProposals, coursePhotos, userCourses, users } from "../db/schema";
+import { coursePhotoProposals, coursePhotos, userCourses, users, type CoursePhotoProposalRow } from "../db/schema";
 import { PhotoSource } from "../domain/course-photo";
 import { toPublicMember } from "./authz";
 import { invalidateCatalog } from "./catalog";
@@ -114,7 +116,8 @@ export async function setCommonsPhoto(db: Database, commons: CommonsClient, user
       .insert(coursePhotos)
       .values({ courseId, ...values })
       .onConflictDoUpdate({ target: coursePhotos.courseId, set: { ...values, updatedAt: sql`now()` } });
-    // Picking a suggested file is how a curator approves it; the course's other suggestions stay as alternatives.
+    // Picking a suggested file is how a curator approves it, even one dismissed
+    // earlier; the course's other suggestions stay as options to switch to.
     await tx
       .update(coursePhotoProposals)
       .set({ status: ProposalStatus.Approved, decidedBy: userId, decidedAt: sql`now()`, updatedAt: sql`now()` })
@@ -122,7 +125,7 @@ export async function setCommonsPhoto(db: Database, commons: CommonsClient, user
         and(
           eq(coursePhotoProposals.courseId, courseId),
           eq(coursePhotoProposals.commonsFile, photo.file),
-          eq(coursePhotoProposals.status, ProposalStatus.Pending),
+          ne(coursePhotoProposals.status, ProposalStatus.Approved),
         ),
       );
     return courseOrThrow(tx, courseId);
@@ -170,41 +173,97 @@ export async function pendingProposals(db: Database, userId: string): Promise<Ph
     .flatMap((row) => {
       const course = views.get(row.courseId);
       if (!course) return [];
-      const candidate: CommonsCandidate = {
-        file: row.commonsFile,
-        thumbUrl: row.thumbUrl,
-        url: row.url,
-        width: row.width,
-        height: row.height,
-        credit: row.credit,
-        license: row.license,
-        licenseUrl: row.licenseUrl,
-        sourceUrl: row.sourceUrl,
-        description: row.description,
-      };
-      return [{ id: row.id, course, candidate, confidence: row.confidence, reason: row.reason, caution: row.caution }];
+      return [{ id: row.id, course, candidate: storedCandidate(row), confidence: row.confidence, reason: row.reason, caution: row.caution }];
     })
     .sort(byReviewOrder);
 }
 
+/** The Commons details a suggestion was stored with, as the review screen draws them. */
+function storedCandidate(row: CoursePhotoProposalRow): CommonsCandidate {
+  return {
+    file: row.commonsFile,
+    thumbUrl: row.thumbUrl,
+    url: row.url,
+    width: row.width,
+    height: row.height,
+    credit: row.credit,
+    license: row.license,
+    licenseUrl: row.licenseUrl,
+    sourceUrl: row.sourceUrl,
+    description: row.description,
+  };
+}
+
+/** A course's options in the order they are shown: the surest first, then by file, whichever is in use. */
+export function byOptionOrder(a: PhotoOption, b: PhotoOption): number {
+  return CONFIDENCE_ORDER[a.confidence] - CONFIDENCE_ORDER[b.confidence] || a.candidate.file.localeCompare(b.candidate.file);
+}
+
 /**
- * Turn a suggested photo down, so it is not offered for that course again.
+ * Courses in the order curators work through them: those whose best option
+ * is surest first, then by name, then by id, since two catalog courses can
+ * share a name. Each course's options must already be in `byOptionOrder`.
+ */
+export function byCourseOrder(a: CoursePhotoOptions, b: CoursePhotoOptions): number {
+  const best = (entry: CoursePhotoOptions) => Math.min(...entry.options.map((option) => CONFIDENCE_ORDER[option.confidence]));
+  return best(a) - best(b) || a.course.name.localeCompare(b.course.name) || a.course.id.localeCompare(b.course.id);
+}
+
+/**
+ * Every course with photos kept for it, each with its options side by side:
+ * the suggestions no curator has dismissed, whether or not one is in use,
+ * so a curator decides once per course and can switch later.
+ */
+export async function coursePhotoOptions(db: Database, userId: string): Promise<CoursePhotoOptions[]> {
+  await requireCurator(db, userId);
+  const rows = await db
+    .select({ proposal: coursePhotoProposals, currentFile: coursePhotos.commonsFile })
+    .from(coursePhotoProposals)
+    .leftJoin(coursePhotos, eq(coursePhotos.courseId, coursePhotoProposals.courseId))
+    .where(ne(coursePhotoProposals.status, ProposalStatus.Dismissed));
+  const views = await courseViews(db, [...new Set(rows.map((row) => row.proposal.courseId))]);
+  const byCourse = new Map<string, CoursePhotoOptions>();
+  for (const { proposal, currentFile } of rows) {
+    const course = views.get(proposal.courseId);
+    if (!course) continue;
+    const entry = byCourse.get(course.id) ?? { course, options: [] };
+    entry.options.push({
+      id: proposal.id,
+      candidate: storedCandidate(proposal),
+      confidence: proposal.confidence,
+      reason: proposal.reason,
+      caution: proposal.caution,
+      current: currentFile === proposal.commonsFile,
+    });
+    byCourse.set(course.id, entry);
+  }
+  return [...byCourse.values()].map((entry) => ({ ...entry, options: entry.options.sort(byOptionOrder) })).sort(byCourseOrder);
+}
+
+/**
+ * Turn a suggested photo down, so it is not offered for that course again:
+ * one still waiting, or one used earlier that the course has moved on from.
  * Dismissing one that is already dismissed succeeds.
  *
  * Raises:
  *     AppError: 403 `curator_required`; 404 `proposal_not_found` when there
- *         is no such suggestion or a curator already approved it.
+ *         is no such suggestion or it is the course's photo now.
  */
 export async function dismissProposal(db: Database, userId: string, proposalId: string): Promise<void> {
   await db.transaction(async (tx) => {
     await requireCurator(tx, userId);
     const [row] = await tx
-      .select({ status: coursePhotoProposals.status })
+      .select({ status: coursePhotoProposals.status, courseId: coursePhotoProposals.courseId, commonsFile: coursePhotoProposals.commonsFile })
       .from(coursePhotoProposals)
       .where(eq(coursePhotoProposals.id, proposalId))
       .for("update");
-    if (!row || row.status === ProposalStatus.Approved) throw new AppError(404, ErrorCode.ProposalNotFound, "That suggestion is no longer waiting.");
+    if (!row) throw new AppError(404, ErrorCode.ProposalNotFound, "There is no suggestion with that id.");
     if (row.status === ProposalStatus.Dismissed) return;
+    const [inUse] = await tx
+      .select({ courseId: coursePhotos.courseId })
+      .from(coursePhotos)
+      .where(and(eq(coursePhotos.courseId, row.courseId), eq(coursePhotos.commonsFile, row.commonsFile)));
+    if (inUse) throw new AppError(404, ErrorCode.ProposalNotFound, "That photo is in use. Choose another for the course before dismissing it.");
     await tx
       .update(coursePhotoProposals)
       .set({ status: ProposalStatus.Dismissed, decidedBy: userId, decidedAt: sql`now()`, updatedAt: sql`now()` })

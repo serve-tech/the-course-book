@@ -578,6 +578,25 @@ export const PhotoProposalsSchema = z
   .object({ proposals: z.array(PhotoProposalSchema).openapi({ description: "Suggested photos waiting for a curator, surest first and then by course name." }) })
   .openapi("PhotoProposals");
 
+export const PhotoOptionSchema = PhotoProposalSchema.omit({ course: true })
+  .extend({ current: z.boolean().openapi({ description: "Whether this file is the course's photo now." }) })
+  .openapi("PhotoOption");
+
+export const CoursePhotoOptionsSchema = z
+  .object({
+    course: CourseSchema,
+    options: z.array(PhotoOptionSchema).openapi({ description: "The photos kept for the course, surest first; at most one is `current`." }),
+  })
+  .openapi("CoursePhotoOptions");
+
+export const PhotoOptionsSchema = z
+  .object({
+    courses: z
+      .array(CoursePhotoOptionsSchema)
+      .openapi({ description: "Courses with photos kept for them: those whose best option is surest first, then by name. A course whose `photo` is null still needs a choice." }),
+  })
+  .openapi("PhotoOptions");
+
 export const ProposalIdParamsSchema = z.object({
   proposalId: z.uuid().openapi({ param: { name: "proposalId", in: "path" } }),
 });
