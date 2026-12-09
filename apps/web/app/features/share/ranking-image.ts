@@ -35,8 +35,9 @@ const Color = {
 const DISPLAY = '"Avenir", "DM Sans", Arial, sans-serif';
 const SANS = '"DM Sans", Arial, sans-serif';
 
-// Anything with a number in it is in the sans font: a canvas cannot ask for
-// Playfair's lining figures, and its old-style "10" reads as "IO".
+// Anything with a number in it is in the sans font. That dates from Playfair
+// Display, whose old-style "10" read as "IO" on a canvas; Avenir has no such
+// problem, and the split was kept so the image did not change with the font.
 const BRAND_FONT = "700 12px " + SANS;
 const MEMBER_FONT = "700 30px " + DISPLAY;
 const TITLE_FONT = "600 20px " + SANS;

@@ -1,7 +1,7 @@
 /* Browser-parsed v174 styles; invalid rules were already ignored by the original browser. */
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap");
-/* Preview only: Avenir Medium answers every weight, because the headings ask for 600 and 700 and the browser would fake a bold from it. The file is copied into public/fonts by hand and kept out of git: Avenir is a commercial font, and shipping it needs a web licence. */
-@font-face { font-family: "Avenir"; src: url("/fonts/Avenir-Medium.ttf") format("truetype"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap");
+/* Avenir Medium is the only Avenir we serve, so it answers every weight: the headings ask for 600 and 700, and the browser would otherwise fake a bold from it. Avenir is a commercial font (Monotype); the file is served under the maintainer's web licence. */
+@font-face { font-family: "Avenir"; src: url("/fonts/Avenir-Medium.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 /* --font-display is the heading and numeral font. The share image cannot read it: keep DISPLAY in features/share/ranking-image.ts the same. */
 :root { --bg: #08160f; --panel: #0f2419; --panel2: #142d20; --cream: #f4f0e6; --muted: #8b998f; --gold: #c7aa6b; --line: rgba(255,255,255,.09); --green: #2d6245; --font-display: "Avenir", "DM Sans", Arial, sans-serif; }
 * { box-sizing: border-box; }
