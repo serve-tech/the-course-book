@@ -80,6 +80,22 @@ export interface PhotoProposal {
   caution: string | null;
 }
 
+/**
+ * One of the photos kept for a course: a file the finder suggested that no
+ * curator has dismissed. Options stay after one is chosen, so a curator can
+ * switch between them later.
+ */
+export interface PhotoOption extends Omit<PhotoProposal, "course"> {
+  /** Whether this file is the course's photo now. */
+  current: boolean;
+}
+
+/** A course and the photos kept for it, surest first. */
+export interface CoursePhotoOptions {
+  course: Course;
+  options: PhotoOption[];
+}
+
 /** A confidence as the API names it; one this release does not know reads as low. */
 export function confidenceFrom(value: string): ProposalConfidence {
   return Object.values(ProposalConfidence).find((confidence) => confidence.valueOf() === value) ?? ProposalConfidence.Low;

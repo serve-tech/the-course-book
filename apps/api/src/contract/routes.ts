@@ -28,6 +28,7 @@ import {
   MoveCourseRequestSchema,
   MyCoursesSchema,
   PageQuerySchema,
+  PhotoOptionsSchema,
   PhotoProposalsSchema,
   PlayCountSchema,
   ProfileSchema,
@@ -648,13 +649,26 @@ export const listPhotoProposals = createRoute({
   responses: { 200: json(PhotoProposalsSchema, "The suggestions."), 401: unauthenticated, 403: notCurator, 409: usernameTaken },
 });
 
+export const listPhotoOptions = createRoute({
+  method: "get",
+  path: "/v1/curation/photo-options",
+  operationId: "listPhotoOptions",
+  tags: ["Curation"],
+  summary: "Courses with the photos kept for them",
+  description:
+    "Every course the finder has suggested photos for, each with its options side by side: the suggestions no curator has dismissed, including the one in use. Choose or switch by sending an option's `candidate.file` to `setCoursePhoto`; drop one with `dismissPhotoProposal`. Curators and admins only.",
+  security: MEMBER,
+  responses: { 200: json(PhotoOptionsSchema, "The courses and their options."), 401: unauthenticated, 403: notCurator, 409: usernameTaken },
+});
+
 export const dismissPhotoProposal = createRoute({
   method: "delete",
   path: "/v1/curation/photo-proposals/{proposalId}",
   operationId: "dismissPhotoProposal",
   tags: ["Curation"],
   summary: "Turn down a suggested course photo",
-  description: "The file is not suggested for that course again. Succeeds when it was already dismissed. Curators and admins only.",
+  description:
+    "The file is not offered for that course again: one still waiting, or one used earlier that is no longer the course's photo. Succeeds when it was already dismissed. Curators and admins only.",
   security: MEMBER,
   request: { params: ProposalIdParamsSchema },
   responses: {
@@ -662,7 +676,7 @@ export const dismissPhotoProposal = createRoute({
     400: invalid,
     401: unauthenticated,
     403: notCurator,
-    404: failure("No suggestion with that id, or it was already approved: `proposal_not_found`."),
+    404: failure("No suggestion with that id, or it is the course's photo now: `proposal_not_found`."),
     409: usernameTaken,
   },
 });
