@@ -133,11 +133,8 @@ export function originalUrl(imageUrl: string): string {
   return url.toString();
 }
 
-/** A Commons file the app can use: its candidate details and the URL to show. */
-export interface CommonsPhoto extends CommonsCandidate {
-  /** The image at display width, or the original when narrower. */
-  url: string;
-}
+/** A Commons file the app can use; `url` is the image at display width, or the original when narrower. */
+export type CommonsPhoto = CommonsCandidate;
 
 /**
  * The usable photo a Commons page describes.
@@ -155,8 +152,8 @@ export function commonsPhoto(page: CommonsPage): CommonsPhoto | null {
   if (!isAcceptedLicense(license)) return null;
   return {
     file: page.title,
-    url: thumbnailUrl(info.url, info.width, DISPLAY_WIDTH),
     thumbUrl: info.thumburl ?? thumbnailUrl(info.url, info.width, PREVIEW_WIDTH),
+    url: thumbnailUrl(info.url, info.width, DISPLAY_WIDTH),
     width: info.width,
     height: info.height,
     credit: creditText(meta.Artist?.value ?? "") || "Wikimedia Commons",
@@ -167,11 +164,12 @@ export function commonsPhoto(page: CommonsPage): CommonsPhoto | null {
   };
 }
 
-/** A photo's details for the results grid, without the display URL. */
+/** A photo's details for the results grid and the preview. */
 export function toCandidate(photo: CommonsPhoto): CommonsCandidate {
   return {
     file: photo.file,
     thumbUrl: photo.thumbUrl,
+    url: photo.url,
     width: photo.width,
     height: photo.height,
     credit: photo.credit,

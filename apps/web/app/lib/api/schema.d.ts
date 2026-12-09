@@ -517,6 +517,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/curation/photo-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggested course photos waiting for a curator
+         * @description Photos the finder suggests, each with its reason and what to check. Approve one by sending its `candidate.file` to `setCoursePhoto`; turn one down with `dismissPhotoProposal`. Curators and admins only.
+         */
+        get: operations["listPhotoProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/curation/photo-proposals/{proposalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Turn down a suggested course photo
+         * @description The file is not suggested for that course again. Succeeds when it was already dismissed. Curators and admins only.
+         */
+        delete: operations["dismissPhotoProposal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/members": {
         parameters: {
             query?: never;
@@ -609,7 +649,7 @@ export interface components {
         };
         ApiErrorBody: {
             /**
-             * @description Stable machine-readable code. Current values: bad_request, validation_failed, us_state_required, unauthenticated, account_deleted, username_invalid, username_taken, not_found, course_not_found, not_on_list, round_not_found, member_not_found, friendship_not_found, top_list_not_found, payload_too_large, unsupported_media_type, account_deletion_incomplete, search_unavailable, curator_required, admin_required, photo_not_usable, commons_unavailable, role_protected, internal. New codes may appear; treat unknown codes by HTTP status.
+             * @description Stable machine-readable code. Current values: bad_request, validation_failed, us_state_required, unauthenticated, account_deleted, username_invalid, username_taken, not_found, course_not_found, not_on_list, round_not_found, member_not_found, friendship_not_found, top_list_not_found, payload_too_large, unsupported_media_type, account_deletion_incomplete, search_unavailable, curator_required, admin_required, photo_not_usable, commons_unavailable, proposal_not_found, role_protected, internal. New codes may appear; treat unknown codes by HTTP status.
              * @example not_on_list
              */
             code: string;
@@ -1042,6 +1082,11 @@ export interface components {
             file: string;
             /** Format: uri */
             thumbUrl: string;
+            /**
+             * Format: uri
+             * @description The image as a course's page would show it (1280 px wide, or the original when narrower), to preview the photo before picking it.
+             */
+            url: string;
             width: number;
             height: number;
             credit: string;
@@ -1056,6 +1101,22 @@ export interface components {
         SetCoursePhotoRequest: {
             /** @description A Commons file page title from `searchCommonsPhotos`. Its credit and license are read from Commons. */
             commonsFile: string;
+        };
+        PhotoProposals: {
+            /** @description Suggested photos waiting for a curator, surest first and then by course name. */
+            proposals: components["schemas"]["PhotoProposal"][];
+        };
+        PhotoProposal: {
+            /** Format: uuid */
+            id: string;
+            course: components["schemas"]["Course"];
+            candidate: components["schemas"]["CommonsCandidate"];
+            /** @description high, medium or low: how sure the finder is that the photo shows this course. New values may appear; treat an unknown one as low. */
+            confidence: string;
+            /** @description Why the finder picked this file. */
+            reason: string;
+            /** @description What to check before approving, e.g. that it is not a sister course; null when nothing stands out. */
+            caution: string | null;
         };
         RoledMembers: {
             /** @description Every active member, admins and curators first. */
@@ -2997,6 +3058,118 @@ export interface operations {
                 };
             };
             /** @description No such catalog course: `course_not_found`. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Another member holds the Clerk account's username: `username_taken`. Choose a different username. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listPhotoProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoProposals"];
+                };
+            };
+            /** @description No valid session: `unauthenticated`, or `account_deleted` after the account was deleted. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The Clerk account cannot use the app (`username_invalid`), or the member is not a curator or admin (`curator_required`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Another member holds the Clerk account's username: `username_taken`. Choose a different username. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    dismissPhotoProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestion is dismissed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid parameters: `validation_failed`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No valid session: `unauthenticated`, or `account_deleted` after the account was deleted. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The Clerk account cannot use the app (`username_invalid`), or the member is not a curator or admin (`curator_required`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No suggestion with that id, or it was already approved: `proposal_not_found`. */
             404: {
                 headers: {
                     [name: string]: unknown;

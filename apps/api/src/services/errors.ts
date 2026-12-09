@@ -43,6 +43,8 @@ export enum ErrorCode {
   /** The Commons file is missing, not a photo, too small, or under a license the app does not accept. */
   PhotoNotUsable = "photo_not_usable",
   CommonsUnavailable = "commons_unavailable",
+  /** No suggested photo with that id is waiting for a curator. */
+  ProposalNotFound = "proposal_not_found",
   /** An admin's role is changed by command, never through the API. */
   RoleProtected = "role_protected",
   Internal = "internal",

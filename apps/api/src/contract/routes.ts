@@ -28,8 +28,10 @@ import {
   MoveCourseRequestSchema,
   MyCoursesSchema,
   PageQuerySchema,
+  PhotoProposalsSchema,
   PlayCountSchema,
   ProfileSchema,
+  ProposalIdParamsSchema,
   PublicRankingSchema,
   RankingsSchema,
   RoledMemberSchema,
@@ -630,6 +632,37 @@ export const removeCoursePhoto = createRoute({
     401: unauthenticated,
     403: notCurator,
     404: failure("No such catalog course: `course_not_found`."),
+    409: usernameTaken,
+  },
+});
+
+export const listPhotoProposals = createRoute({
+  method: "get",
+  path: "/v1/curation/photo-proposals",
+  operationId: "listPhotoProposals",
+  tags: ["Curation"],
+  summary: "Suggested course photos waiting for a curator",
+  description:
+    "Photos the finder suggests, each with its reason and what to check. Approve one by sending its `candidate.file` to `setCoursePhoto`; turn one down with `dismissPhotoProposal`. Curators and admins only.",
+  security: MEMBER,
+  responses: { 200: json(PhotoProposalsSchema, "The suggestions."), 401: unauthenticated, 403: notCurator, 409: usernameTaken },
+});
+
+export const dismissPhotoProposal = createRoute({
+  method: "delete",
+  path: "/v1/curation/photo-proposals/{proposalId}",
+  operationId: "dismissPhotoProposal",
+  tags: ["Curation"],
+  summary: "Turn down a suggested course photo",
+  description: "The file is not suggested for that course again. Succeeds when it was already dismissed. Curators and admins only.",
+  security: MEMBER,
+  request: { params: ProposalIdParamsSchema },
+  responses: {
+    204: { description: "The suggestion is dismissed." },
+    400: invalid,
+    401: unauthenticated,
+    403: notCurator,
+    404: failure("No suggestion with that id, or it was already approved: `proposal_not_found`."),
     409: usernameTaken,
   },
 });

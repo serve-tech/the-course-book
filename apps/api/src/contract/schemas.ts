@@ -552,6 +552,7 @@ export const CommonsCandidateSchema = z
   .object({
     file: z.string().openapi({ description: "The file's Commons page title, e.g. `File:ArcadiaBluffs1011.jpg`; send it to pick the photo." }),
     thumbUrl: z.url(),
+    url: z.url().openapi({ description: "The image as a course's page would show it (1280 px wide, or the original when narrower), to preview the photo before picking it." }),
     width: z.number().int(),
     height: z.number().int(),
     credit: z.string(),
@@ -561,6 +562,25 @@ export const CommonsCandidateSchema = z
     description: z.string().openapi({ description: "The file's description as plain text, at most 280 characters." }),
   })
   .openapi("CommonsCandidate");
+
+export const PhotoProposalSchema = z
+  .object({
+    id: z.uuid(),
+    course: CourseSchema,
+    candidate: CommonsCandidateSchema,
+    confidence: z.string().openapi({ description: "high, medium or low: how sure the finder is that the photo shows this course. New values may appear; treat an unknown one as low." }),
+    reason: z.string().openapi({ description: "Why the finder picked this file." }),
+    caution: z.string().nullable().openapi({ description: "What to check before approving, e.g. that it is not a sister course; null when nothing stands out." }),
+  })
+  .openapi("PhotoProposal");
+
+export const PhotoProposalsSchema = z
+  .object({ proposals: z.array(PhotoProposalSchema).openapi({ description: "Suggested photos waiting for a curator, surest first and then by course name." }) })
+  .openapi("PhotoProposals");
+
+export const ProposalIdParamsSchema = z.object({
+  proposalId: z.uuid().openapi({ param: { name: "proposalId", in: "path" } }),
+});
 
 export const CommonsCandidatesSchema = z
   .object({ candidates: z.array(CommonsCandidateSchema).openapi({ description: "Usable photos, best match first: free-licensed bitmaps at least 500 px wide." }) })

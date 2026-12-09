@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { MemberRole } from "@coursebook/domain/curation/types";
+import { MemberRole, ProposalConfidence, ProposalStatus } from "@coursebook/domain/curation/types";
 import { PhotoSource } from "../domain/course-photo";
 import { FriendshipStatus } from "../domain/friendship";
 import {
@@ -282,3 +282,49 @@ export const coursePhotos = pgTable("course_photos", {
 });
 
 export type CoursePhotoRow = typeof coursePhotos.$inferSelect;
+
+/** Column types for suggested photos; values from `ProposalConfidence` and `ProposalStatus` (curation/types.ts). */
+export const proposalConfidence = pgEnum("proposal_confidence", ProposalConfidence);
+export const proposalStatus = pgEnum("proposal_status", ProposalStatus);
+
+/**
+ * Photos the finder suggests for courses, for a curator to approve or
+ * dismiss (decision 2026-12-09). A row keeps the Commons details as they
+ * were when it was suggested, so the review screen draws without asking
+ * Commons; approving reads the credit and license from Commons again.
+ * A file is suggested for a course once, so a dismissed one never returns.
+ */
+export const coursePhotoProposals = pgTable(
+  "course_photo_proposals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    /** The Commons file's page title, e.g. "File:Ocean course 18th green.jpg". */
+    commonsFile: text("commons_file").notNull(),
+    thumbUrl: text("thumb_url").notNull(),
+    url: text("url").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    credit: text("credit").notNull(),
+    license: text("license").notNull(),
+    licenseUrl: text("license_url"),
+    sourceUrl: text("source_url").notNull(),
+    description: text("description").notNull(),
+    confidence: proposalConfidence("confidence").notNull(),
+    reason: text("reason").notNull(),
+    caution: text("caution"),
+    status: proposalStatus("status").notNull().default(ProposalStatus.Pending),
+    /** The curator who approved or dismissed it; null while pending, and once their account is deleted. */
+    decidedBy: text("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("course_photo_proposals_course_file_idx").on(table.courseId, table.commonsFile),
+    index("course_photo_proposals_status_idx").on(table.status),
+  ],
+);
+
+export type CoursePhotoProposalRow = typeof coursePhotoProposals.$inferSelect;
