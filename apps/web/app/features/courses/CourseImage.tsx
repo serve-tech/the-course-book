@@ -1,13 +1,12 @@
 import type { Course } from "@coursebook/domain/catalog/course";
 import { cx } from "../../shared/lib/cx";
-import { courseTone } from "../social/format";
 import { CreditStyle } from "./credit-style";
 import styles from "./courses.module.css";
 
 /**
  * A course's photo filling its box, or, when the course has none, a stand-in
- * in the course's tone (contour lines and a flag) so a missing photo reads
- * as designed rather than broken. The box's size and shape come from
+ * in grass green (contour lines and a flag) so a missing photo reads as
+ * designed rather than broken. The box's size and shape come from
  * `className`; the image covers it.
  *
  * @param course - The course shown.
@@ -36,7 +35,7 @@ export function CourseImage({
 }) {
   const photo = course.photo;
   return (
-    <div className={cx(styles.image, className)} data-tone={courseTone(course)} data-photo={photo ? "true" : "false"}>
+    <div className={cx(styles.image, className)} data-photo={photo ? "true" : "false"}>
       {photo ? (
         <img
           src={thumbnail ? photo.thumbUrl : photo.url}

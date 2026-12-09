@@ -31,13 +31,15 @@ const Color = {
   line: "rgba(255, 255, 255, 0.09)",
 } as const;
 
-const SERIF = '"Playfair Display", Georgia, serif';
+/** The same stack as `--font-display` in legacy.css. */
+const DISPLAY = '"Nunito Sans", "DM Sans", Arial, sans-serif';
 const SANS = '"DM Sans", Arial, sans-serif';
 
-// Anything with a number in it is in the sans font: a canvas cannot ask for
-// Playfair's lining figures, and its old-style "10" reads as "IO".
+// Anything with a number in it is in the sans font. That dates from Playfair
+// Display, whose old-style "10" read as "IO" on a canvas; Nunito Sans has no such
+// problem, and the split was kept so the image did not change with the font.
 const BRAND_FONT = "700 12px " + SANS;
-const MEMBER_FONT = "700 30px " + SERIF;
+const MEMBER_FONT = "700 30px " + DISPLAY;
 const TITLE_FONT = "600 20px " + SANS;
 const RANK_FONT = "700 19px " + SANS;
 const NAME_FONT = "600 17px " + SANS;

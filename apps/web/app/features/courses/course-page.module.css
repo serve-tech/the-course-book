@@ -31,7 +31,7 @@
 .addPhoto:hover { border-color: var(--gold); }
 .addPhoto:hover .addPhotoLabel { text-decoration: underline; text-underline-offset: 4px; }
 .addPhoto:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-.addPhotoLabel { font: 600 24px / 1.1 "Playfair Display", Georgia, serif; color: var(--cream); }
+.addPhotoLabel { font: 600 24px / 1.1 var(--font-display); color: var(--cream); }
 .addPhotoHint { color: var(--muted); font-size: 13px; font-weight: 600; }
 
 /* Change photo and Remove sit on the photo's top corner, frosted like its credit. */
@@ -64,7 +64,7 @@
 .standingLabel { composes: progressLabel from "../top-lists/top-lists.module.css"; }
 .standingRank {
   margin: 0;
-  font: 600 44px / 1 "Playfair Display", Georgia, serif;
+  font: 600 44px / 1 var(--font-display);
   color: var(--gold);
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -98,7 +98,7 @@
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
 }
 .rankNumber {
-  font: 600 30px / 1 "Playfair Display", Georgia, serif;
+  font: 600 30px / 1 var(--font-display);
   color: var(--cream);
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -119,7 +119,7 @@
 .friend:hover { background: rgba(255, 255, 255, 0.04); }
 .friend:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .friendName { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.friendRank { font: 600 20px / 1 "Playfair Display", Georgia, serif; color: var(--gold); font-variant-numeric: lining-nums tabular-nums; }
+.friendRank { font: 600 20px / 1 var(--font-display); color: var(--gold); font-variant-numeric: lining-nums tabular-nums; }
 .friendRank span { font: 600 12px / 1 "DM Sans", Arial, sans-serif; color: var(--muted); }
 
 .footer {

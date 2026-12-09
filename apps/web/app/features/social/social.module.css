@@ -2,7 +2,7 @@
  * Shared pieces of the social pages: avatars, course tiles, tags, buttons,
  * section labels and empty notes. Colors and fonts come from the
  * :root tokens and font imports in legacy.css (--bg, --panel, --panel2,
- * --cream, --muted, --gold, --line, --green; Playfair Display, DM Sans).
+ * --cream, --muted, --gold, --line, --green, --font-display; Nunito Sans, DM Sans).
  */
 
 /* Avatars: a monogram in a gold ring, one tone per member. */
@@ -17,7 +17,7 @@
   border: 1px solid rgba(199, 170, 107, 0.55);
   background: #173524;
   color: var(--gold);
-  font: 600 calc(var(--size) * 0.36) / 1 "Playfair Display", Georgia, serif;
+  font: 600 calc(var(--size) * 0.36) / 1 var(--font-display);
   letter-spacing: 0.4px;
   text-decoration: none;
   user-select: none;
@@ -82,7 +82,7 @@ a.tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .tileNumber {
   position: relative;
   z-index: 1;
-  font: 600 clamp(20px, 3.2vw, 34px) / 1 "Playfair Display", Georgia, serif;
+  font: 600 clamp(20px, 3.2vw, 34px) / 1 var(--font-display);
   color: var(--gold);
   font-variant-numeric: lining-nums tabular-nums;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
@@ -94,7 +94,7 @@ a.tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   gap: 4px;
 }
 .tileName {
-  font: 600 clamp(12px, 1.6vw, 16px) / 1.12 "Playfair Display", Georgia, serif;
+  font: 600 clamp(12px, 1.6vw, 16px) / 1.12 var(--font-display);
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -149,7 +149,7 @@ a.tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   font-size: 11.5px;
   line-height: 1.25;
 }
-.personalRank b { font: 600 22px / 1 "Playfair Display", Georgia, serif; color: var(--gold); font-variant-numeric: lining-nums tabular-nums; }
+.personalRank b { font: 600 22px / 1 var(--font-display); color: var(--gold); font-variant-numeric: lining-nums tabular-nums; }
 
 /* Tags on rows. */
 .tag {
@@ -204,7 +204,7 @@ a.tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .emptyNote strong {
   display: block;
   margin-bottom: 4px;
-  font: 600 19px "Playfair Display", Georgia, serif;
+  font: 600 19px var(--font-display);
   color: var(--cream);
 }
 
