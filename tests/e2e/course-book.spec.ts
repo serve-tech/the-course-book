@@ -354,7 +354,7 @@ test.describe("signed in", () => {
           style: computed && { font: computed.fontFamily.split(",")[0], weight: computed.fontWeight, spacing: computed.letterSpacing, size: computed.fontSize },
         };
       });
-      expect(style, path).toEqual({ font: "Avenir", weight: "600", spacing: "-1px", size: style?.size });
+      expect(style, path).toEqual({ font: '"Nunito Sans"', weight: "600", spacing: "-1px", size: style?.size });
       expect(levels[0], path).toBe(1);
       levels.reduce((previous, level) => {
         expect(level - previous, path + " skips a heading level").toBeLessThanOrEqual(1);

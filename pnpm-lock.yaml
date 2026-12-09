@@ -276,6 +276,9 @@ importers:
         specifier: 4.6.5
         version: 4.6.5
     devDependencies:
+      '@fontsource/nunito-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@react-router/dev':
         specifier: 8.4.0
         version: 8.4.0(@react-router/serve@8.4.0(react-router@8.4.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(supports-color@10.2.2)(typescript@6.0.3))(react-router@8.4.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.0(@types/node@24.13.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -1039,6 +1042,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource/nunito-sans@5.3.1':
+    resolution: {integrity: sha512-DYKA73P1FIQAJ38WMZc/5rKpmFd6DFFaSmTs40e98ksf3EaGoyAX7ATLWmmmA4SCKsi7aP0GPGuuaQJtAuoMHg==}
 
   '@hono/node-server@2.1.1':
     resolution: {integrity: sha512-ELuehkj5VCBdgEw9zs+ivkKwyzzUCSQuE96YmiPvn1ECBoZCczbFXJLeEGMTYjphP6gydh4pHMqEYPVMYUVgQg==}
@@ -3361,6 +3367,8 @@ snapshots:
       levn: 0.4.1
 
   '@exodus/bytes@1.15.1': {}
+
+  '@fontsource/nunito-sans@5.3.1': {}
 
   '@hono/node-server@2.1.1(hono@4.13.9)':
     dependencies:

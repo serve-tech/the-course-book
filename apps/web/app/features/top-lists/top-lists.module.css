@@ -1,7 +1,7 @@
 /*
  * Top lists: the Courses page, a member's list page and the Ranking tab
  * share one course row. Colors and fonts come from the :root tokens in legacy.css (--panel,
- * --cream, --muted, --gold, --line, --green, --font-display; Avenir, DM Sans).
+ * --cream, --muted, --gold, --line, --green, --font-display; Nunito Sans, DM Sans).
  */
 
 .page { display: grid; gap: 0; }

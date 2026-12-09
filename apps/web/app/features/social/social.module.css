@@ -2,7 +2,7 @@
  * Shared pieces of the social pages: avatars, course tiles, tags, buttons,
  * section labels and empty notes. Colors and fonts come from the
  * :root tokens and font imports in legacy.css (--bg, --panel, --panel2,
- * --cream, --muted, --gold, --line, --green, --font-display; Avenir, DM Sans).
+ * --cream, --muted, --gold, --line, --green, --font-display; Nunito Sans, DM Sans).
  */
 
 /* Avatars: a monogram in a gold ring, one tone per member. */

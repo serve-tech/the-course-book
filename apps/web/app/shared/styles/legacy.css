@@ -1,9 +1,10 @@
 /* Browser-parsed v174 styles; invalid rules were already ignored by the original browser. */
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap");
-/* Avenir Medium is the only Avenir we serve, so it answers every weight: the headings ask for 600 and 700, and the browser would otherwise fake a bold from it. Avenir is a commercial font (Monotype); the file is served under the maintainer's web licence. */
-@font-face { font-family: "Avenir"; src: url("/fonts/Avenir-Medium.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+/* Nunito Sans Medium (SIL Open Font License, from @fontsource/nunito-sans) is the only weight we serve, so it answers every weight: the headings ask for 600 and 700, and the browser would otherwise fake a bold from it. The two files and their unicode ranges are the package's Latin and Latin Extended subsets. */
+@font-face { font-family: "Nunito Sans"; src: url("@fontsource/nunito-sans/files/nunito-sans-latin-ext-500-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Nunito Sans"; src: url("@fontsource/nunito-sans/files/nunito-sans-latin-500-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 /* --font-display is the heading and numeral font. The share image cannot read it: keep DISPLAY in features/share/ranking-image.ts the same. */
-:root { --bg: #08160f; --panel: #0f2419; --panel2: #142d20; --cream: #f4f0e6; --muted: #8b998f; --gold: #c7aa6b; --line: rgba(255,255,255,.09); --green: #2d6245; --font-display: "Avenir", "DM Sans", Arial, sans-serif; }
+:root { --bg: #08160f; --panel: #0f2419; --panel2: #142d20; --cream: #f4f0e6; --muted: #8b998f; --gold: #c7aa6b; --line: rgba(255,255,255,.09); --green: #2d6245; --font-display: "Nunito Sans", "DM Sans", Arial, sans-serif; }
 * { box-sizing: border-box; }
 html { overflow-x: hidden; }
 body { margin: 0px; background: var(--bg); color: var(--cream); font-family: "DM Sans", Arial, sans-serif; overflow-x: hidden; }
