@@ -56,3 +56,22 @@ similar name).
   against the production database, a deliberate step for the maintainer.
 - Weak photos (a clubhouse, a gate) are suggested at low confidence rather
   than filtered out, so curators decide with the preview.
+
+## Amendment, 2026-12-09: reviewed one course at a time
+
+The first Suggested tab listed one card per photo, surest first, so a
+course's second photo sat among other courses' and "Use this photo" could
+be clicked twice for one course without noticing. The maintainer asked for
+the options to be kept per course and switchable.
+
+- The tab shows one card per course (`GET /v1/curation/photo-options`),
+  with the course's photos in a switcher on the card and in the preview.
+- A suggestion's status no longer decides whether it is shown: every
+  suggestion not dismissed stays as an option, and the one matching the
+  course's photo is marked in use. Choosing another switches; a course
+  decided during a look stays in place until the filter changes.
+- A suggestion used earlier can be dismissed once it is no longer the
+  course's photo; picking a dismissed file by hand brings it back.
+- No schema change. A photo picked by hand through the Commons search is
+  not stored as an option; replacing it loses it. Uploads (R2, #67) will
+  need a source on the options table when they arrive.
