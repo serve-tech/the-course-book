@@ -1,8 +1,17 @@
 import type { Course } from "@coursebook/domain/catalog/course";
-import { canCurate, MemberRole, type CommonsCandidate, type CurationCourse, type RoledMember } from "@coursebook/domain/curation/types";
+import {
+  canCurate,
+  MemberRole,
+  ProposalConfidence,
+  ProposalStatus,
+  type CommonsCandidate,
+  type CurationCourse,
+  type PhotoProposal,
+  type RoledMember,
+} from "@coursebook/domain/curation/types";
 import { and, count, eq, isNull, sql } from "drizzle-orm";
 import type { Database, Executor } from "../db/client";
-import { coursePhotos, userCourses, users } from "../db/schema";
+import { coursePhotoProposals, coursePhotos, userCourses, users } from "../db/schema";
 import { PhotoSource } from "../domain/course-photo";
 import { toPublicMember } from "./authz";
 import { invalidateCatalog } from "./catalog";
@@ -13,6 +22,8 @@ import { courseViews } from "./timeline";
 /**
  * Course photo curation (decision 2026-11-13): curators set and remove
  * course photos from Wikimedia Commons; admins make members curators.
+ * The finder suggests photos for curators to approve or dismiss (decision
+ * 2026-12-09); it never sets one itself.
  * Every operation checks the acting member's role in the database on each
  * request, so a revoked role stops working at once.
  */
@@ -103,6 +114,17 @@ export async function setCommonsPhoto(db: Database, commons: CommonsClient, user
       .insert(coursePhotos)
       .values({ courseId, ...values })
       .onConflictDoUpdate({ target: coursePhotos.courseId, set: { ...values, updatedAt: sql`now()` } });
+    // Picking a suggested file is how a curator approves it; the course's other suggestions stay as alternatives.
+    await tx
+      .update(coursePhotoProposals)
+      .set({ status: ProposalStatus.Approved, decidedBy: userId, decidedAt: sql`now()`, updatedAt: sql`now()` })
+      .where(
+        and(
+          eq(coursePhotoProposals.courseId, courseId),
+          eq(coursePhotoProposals.commonsFile, photo.file),
+          eq(coursePhotoProposals.status, ProposalStatus.Pending),
+        ),
+      );
     return courseOrThrow(tx, courseId);
   });
   invalidateCatalog();
@@ -119,6 +141,75 @@ export async function removeCoursePhoto(db: Database, userId: string, courseId: 
   });
   invalidateCatalog();
   return course;
+}
+
+const CONFIDENCE_ORDER: Record<ProposalConfidence, number> = {
+  [ProposalConfidence.High]: 0,
+  [ProposalConfidence.Medium]: 1,
+  [ProposalConfidence.Low]: 2,
+};
+
+/**
+ * The order curators review suggestions in: the surest first, then by
+ * course name, then by file so the order never shifts between loads.
+ */
+export function byReviewOrder(a: PhotoProposal, b: PhotoProposal): number {
+  return (
+    CONFIDENCE_ORDER[a.confidence] - CONFIDENCE_ORDER[b.confidence] ||
+    a.course.name.localeCompare(b.course.name) ||
+    a.candidate.file.localeCompare(b.candidate.file)
+  );
+}
+
+/** Suggested photos waiting for a curator, in review order. */
+export async function pendingProposals(db: Database, userId: string): Promise<PhotoProposal[]> {
+  await requireCurator(db, userId);
+  const rows = await db.select().from(coursePhotoProposals).where(eq(coursePhotoProposals.status, ProposalStatus.Pending));
+  const views = await courseViews(db, [...new Set(rows.map((row) => row.courseId))]);
+  return rows
+    .flatMap((row) => {
+      const course = views.get(row.courseId);
+      if (!course) return [];
+      const candidate: CommonsCandidate = {
+        file: row.commonsFile,
+        thumbUrl: row.thumbUrl,
+        url: row.url,
+        width: row.width,
+        height: row.height,
+        credit: row.credit,
+        license: row.license,
+        licenseUrl: row.licenseUrl,
+        sourceUrl: row.sourceUrl,
+        description: row.description,
+      };
+      return [{ id: row.id, course, candidate, confidence: row.confidence, reason: row.reason, caution: row.caution }];
+    })
+    .sort(byReviewOrder);
+}
+
+/**
+ * Turn a suggested photo down, so it is not offered for that course again.
+ * Dismissing one that is already dismissed succeeds.
+ *
+ * Raises:
+ *     AppError: 403 `curator_required`; 404 `proposal_not_found` when there
+ *         is no such suggestion or a curator already approved it.
+ */
+export async function dismissProposal(db: Database, userId: string, proposalId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    await requireCurator(tx, userId);
+    const [row] = await tx
+      .select({ status: coursePhotoProposals.status })
+      .from(coursePhotoProposals)
+      .where(eq(coursePhotoProposals.id, proposalId))
+      .for("update");
+    if (!row || row.status === ProposalStatus.Approved) throw new AppError(404, ErrorCode.ProposalNotFound, "That suggestion is no longer waiting.");
+    if (row.status === ProposalStatus.Dismissed) return;
+    await tx
+      .update(coursePhotoProposals)
+      .set({ status: ProposalStatus.Dismissed, decidedBy: userId, decidedAt: sql`now()`, updatedAt: sql`now()` })
+      .where(eq(coursePhotoProposals.id, proposalId));
+  });
 }
 
 const ROLE_ORDER: Record<MemberRole, number> = { [MemberRole.Admin]: 0, [MemberRole.Curator]: 1, [MemberRole.Member]: 2 };

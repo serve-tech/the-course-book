@@ -1,12 +1,14 @@
 import type { Course } from "@coursebook/domain/catalog/course";
+import { ProposalConfidence, type CommonsCandidate } from "@coursebook/domain/curation/types";
 import { topListTitle } from "@coursebook/domain/social/top-lists";
 import { coursePath } from "../courses/paths";
 import { findList, ListTab, tabList, topListSlug, type TopListRef } from "../top-lists/lists";
 
 /**
  * Pure rules for the curator screen (decision 2026-11-13): which courses it
- * lists, which a filter shows, how far along the photos are, and what to
- * search Commons for first.
+ * lists, which a filter shows, how far along the photos are, what to search
+ * Commons for first, and how a photo is previewed before it is picked
+ * (decision 2026-12-09).
  */
 
 /** A course on the curator's list, with what to show beside it: "3 members" or "#12". */
@@ -86,6 +88,8 @@ export enum CurationFilter {
 /** The curator screen's tabs; Curators is for admins only. */
 export enum CurationTab {
   Photos = "photos",
+  /** Photos the finder suggests, waiting for a curator's yes or no. */
+  Suggested = "suggested",
   Curators = "curators",
 }
 
@@ -119,4 +123,39 @@ export function commonsQuery(name: string): string {
     .replace(/:.*$/, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/**
+ * The course as it would be with a Commons photo, to draw the app's own
+ * course page, card and row with it before anyone else sees the change.
+ * Nothing is saved.
+ */
+export function previewCourse(course: Course, candidate: CommonsCandidate): Course {
+  return {
+    ...course,
+    photo: {
+      url: candidate.url,
+      thumbUrl: candidate.thumbUrl,
+      credit: candidate.credit,
+      license: candidate.license,
+      licenseUrl: candidate.licenseUrl,
+      sourceUrl: candidate.sourceUrl,
+    },
+  };
+}
+
+const CONFIDENCE_LABELS: Record<ProposalConfidence, string> = {
+  [ProposalConfidence.High]: "Strong match",
+  [ProposalConfidence.Medium]: "Right club",
+  [ProposalConfidence.Low]: "Weak photo",
+};
+
+/** How sure the finder is, in the words a suggestion's badge shows. */
+export function confidenceLabel(confidence: ProposalConfidence): string {
+  return CONFIDENCE_LABELS[confidence];
+}
+
+/** "Suggested (3)", or "Suggested" when none are waiting. */
+export function suggestedTabLabel(waiting: number): string {
+  return waiting > 0 ? "Suggested (" + String(waiting) + ")" : "Suggested";
 }

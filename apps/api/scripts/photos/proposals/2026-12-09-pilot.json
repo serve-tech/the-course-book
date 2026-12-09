@@ -1,0 +1,144 @@
+{
+  "suggestions": [
+    {
+      "course": {
+        "name": "Ballybunion Golf Club (Old)",
+        "country": "Ireland"
+      },
+      "file": "File:Ballybunion Golf Club - 10th hole.jpg",
+      "confidence": "high",
+      "reason": "Named as the 10th hole of the Old Course.",
+      "caution": null
+    },
+    {
+      "course": {
+        "name": "Ballybunion Golf Club (Old)",
+        "country": "Ireland"
+      },
+      "file": "File:Ballybunion Golf Club - 1st hole.jpg",
+      "confidence": "high",
+      "reason": "Named as the 1st hole of the Old Course.",
+      "caution": null
+    },
+    {
+      "course": {
+        "name": "Ballybunion Golf Club (Old)",
+        "country": "Ireland"
+      },
+      "file": "File:Ballybunion Golf Club 02.jpg",
+      "confidence": "high",
+      "reason": "Described as a view of the Old Course.",
+      "caution": null
+    },
+    {
+      "course": {
+        "name": "Kiawah Island: Ocean Course",
+        "country": "USA"
+      },
+      "file": "File:Ocean course 18th green.jpg",
+      "confidence": "high",
+      "reason": "Named as the Ocean Course: its 18th green with the Atlantic behind.",
+      "caution": null
+    },
+    {
+      "course": {
+        "name": "Kiawah Island: Ocean Course",
+        "country": "USA"
+      },
+      "file": "File:Kiawah Island South Carolina - The Ocean Course.jpg",
+      "confidence": "high",
+      "reason": "Aerial photo named as the Ocean Course.",
+      "caution": null
+    },
+    {
+      "course": {
+        "name": "Portmarnock Golf Club (Championship)",
+        "country": "Ireland"
+      },
+      "file": "File:Aerial View of Portmarnock Golf Club and peninsula.jpg",
+      "confidence": "medium",
+      "reason": "Aerial of Portmarnock Golf Club and its peninsula.",
+      "caution": "Shows the whole links, not only the Championship course."
+    },
+    {
+      "course": {
+        "name": "Portmarnock Golf Club (Championship)",
+        "country": "Ireland"
+      },
+      "file": "File:Aerial view of 14th, 15th and 16th holes at Portmarnock Golf Club, Ireland.jpg",
+      "confidence": "medium",
+      "reason": "Aerial of the 14th, 15th and 16th holes at Portmarnock Golf Club.",
+      "caution": "The file does not say which nine these holes belong to."
+    },
+    {
+      "course": {
+        "name": "Royal County Down Golf Club (Championship)",
+        "country": "Northern Ireland"
+      },
+      "file": "File:Royal County Down Golf -geograph-6057433-by-Eric-Jones.jpg",
+      "confidence": "medium",
+      "reason": "Greens among the dunes at Royal County Down.",
+      "caution": "The club has two courses; the file does not say which this is."
+    },
+    {
+      "course": {
+        "name": "Royal County Down Golf Club (Championship)",
+        "country": "Northern Ireland"
+      },
+      "file": "File:The Royal County Down Golf Club viewed from Donard Wood - geograph.org.uk - 6145368.jpg",
+      "confidence": "medium",
+      "reason": "The links seen from Donard Wood above the town.",
+      "caution": "A distant view of both courses."
+    },
+    {
+      "course": {
+        "name": "Royal Troon Golf Club (Old)",
+        "country": "Scotland"
+      },
+      "file": "File:Royal Troon, looking south with Clyde on right.jpg",
+      "confidence": "medium",
+      "reason": "Looks south over the Royal Troon links with the Firth of Clyde.",
+      "caution": "The club has three courses; the file does not say which this is."
+    },
+    {
+      "course": {
+        "name": "Royal Troon Golf Club (Old)",
+        "country": "Scotland"
+      },
+      "file": "File:Northern part of Royal Troon golf course.JPG",
+      "confidence": "medium",
+      "reason": "Looks over the northern part of the Royal Troon links.",
+      "caution": "The club has three courses; the file does not say which this is."
+    },
+    {
+      "course": {
+        "name": "Congressional Country Club: Blue",
+        "country": "USA"
+      },
+      "file": "File:CongressionalClubhouse.jpg",
+      "confidence": "low",
+      "reason": "The Congressional clubhouse during the 2007 AT&T National.",
+      "caution": "Shows the clubhouse, not the Blue course."
+    },
+    {
+      "course": {
+        "name": "Muirfield Village Golf Club",
+        "country": "USA"
+      },
+      "file": "File:Muirfield Village Golf Club (Dublin, Ohio).jpg",
+      "confidence": "low",
+      "reason": "The entrance sign with the clubhouse behind.",
+      "caution": "Shows a sign, not the course."
+    },
+    {
+      "course": {
+        "name": "Royal Birkdale Golf Club",
+        "country": "England"
+      },
+      "file": "File:Clubhouse at Royal Birkdale Golf Club - geograph.org.uk - 4744433.jpg",
+      "confidence": "low",
+      "reason": "The Royal Birkdale clubhouse.",
+      "caution": "Shows the clubhouse, not the course, and the file is only 1024 px wide."
+    }
+  ]
+}

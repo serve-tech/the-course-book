@@ -32,6 +32,8 @@ export interface CommonsCandidate {
   file: string;
   /** A small preview for the results grid. */
   thumbUrl: string;
+  /** The image at the width a course's page shows it, to preview the photo in place before picking it. */
+  url: string;
   width: number;
   height: number;
   credit: string;
@@ -40,6 +42,47 @@ export interface CommonsCandidate {
   sourceUrl: string;
   /** The file's description, as plain text, to tell similar photos apart. */
   description: string;
+}
+
+/** How sure the finder is that a suggested photo shows the right course. */
+export enum ProposalConfidence {
+  /** The file names this course or one of its holes. */
+  High = "high",
+  /** The right club, but the file does not say which of its courses. */
+  Medium = "medium",
+  /** The right place but a weak photo: a clubhouse, a gate, a small file. */
+  Low = "low",
+}
+
+/** What became of a suggested photo. */
+export enum ProposalStatus {
+  /** Waiting for a curator. */
+  Pending = "pending",
+  /** A curator made it the course's photo. */
+  Approved = "approved",
+  /** A curator turned it down. */
+  Dismissed = "dismissed",
+}
+
+/**
+ * A photo the finder suggests for a course, waiting for a curator's yes or
+ * no (decision 2026-12-09). The finder narrows Commons to a file or two per
+ * course and says why; it never sets a photo itself.
+ */
+export interface PhotoProposal {
+  id: string;
+  course: Course;
+  candidate: CommonsCandidate;
+  confidence: ProposalConfidence;
+  /** Why the finder picked this file, e.g. "Named as the 10th hole of the Old Course". */
+  reason: string;
+  /** What the curator should check first, e.g. "May show the Dunluce course"; null when nothing stands out. */
+  caution: string | null;
+}
+
+/** A confidence as the API names it; one this release does not know reads as low. */
+export function confidenceFrom(value: string): ProposalConfidence {
+  return Object.values(ProposalConfidence).find((confidence) => confidence.valueOf() === value) ?? ProposalConfidence.Low;
 }
 
 /** A member and their role, for the admin's Curators list. */

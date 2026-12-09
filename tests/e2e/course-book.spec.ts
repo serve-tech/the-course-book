@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createClerkClient } from "@clerk/backend";
-import { userCourses, users } from "@coursebook/api/db/schema";
+import { coursePhotoProposals, userCourses, users } from "@coursebook/api/db/schema";
 import { FriendshipStatus } from "@coursebook/api/domain/friendship";
+import { MemberRole, ProposalConfidence, ProposalStatus } from "@coursebook/domain/curation/types";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { and, eq } from "drizzle-orm";
 import { clerk } from "@clerk/testing/playwright";
@@ -719,6 +720,70 @@ test.describe("signed in", () => {
     await expect(page.locator("#modal")).toHaveCount(0);
     await startReordering(page);
     await expect(row(page, "Fallback Test Links")).toContainText("2 rounds");
+  });
+
+  test("a curator previews a suggested photo on the app's own screens, then dismisses it", async ({ page, baseURL }, testInfo) => {
+    const { owner } = members();
+    // The app's own icon stands in for a Commons photo, so the scenario needs no other host.
+    const image = new URL("icon-180.png", baseURL).toString();
+    await db.delete(coursePhotoProposals);
+    await db.insert(coursePhotoProposals).values({
+      courseId: fixtureCourses.gamma.id,
+      commonsFile: "File:Test Gamma Links 7th.jpg",
+      thumbUrl: image,
+      url: image,
+      width: 2000,
+      height: 1333,
+      credit: "Ana Example",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Test_Gamma_Links_7th.jpg",
+      description: "The 7th green",
+      confidence: ProposalConfidence.Medium,
+      reason: "Named as the 7th green.",
+      caution: "The club has two courses.",
+    });
+    await db.update(users).set({ role: MemberRole.Curator }).where(eq(users.id, owner.id));
+    try {
+      await signInAs(page, owner);
+      await page.goto("/curate");
+      await page.getByRole("navigation", { name: "Curation" }).getByRole("link", { name: "Suggested (1)" }).click();
+      await expect(page).toHaveURL(/tab=suggested/);
+      // The pointer is still on the tab just clicked; its label must stay readable.
+      await expect(page.getByRole("link", { name: "Suggested (1)" })).toHaveCSS("color", "rgb(15, 36, 25)");
+
+      const card = page.getByRole("list", { name: "Suggested photos" }).getByRole("listitem");
+      await expect(card).toHaveCount(1);
+      await expect(card.getByRole("heading", { name: fixtureCourses.gamma.name })).toBeVisible();
+      await expect(card).toContainText("Right club");
+      await expect(card).toContainText("Named as the 7th green.");
+      await expect(card).toContainText("Check: The club has two courses.");
+      await page.screenshot({ path: testInfo.outputPath("suggested.png"), fullPage: true });
+
+      await card.getByRole("button", { name: "Preview" }).click();
+      const preview = page.getByRole("dialog", { name: fixtureCourses.gamma.name });
+      await expect(preview.getByRole("img", { name: "Preview of " + fixtureCourses.gamma.name })).toHaveAttribute("src", image);
+      await expect(preview.locator("li[data-featured]")).toHaveCount(1);
+      await expect(preview.getByRole("listitem")).toHaveCount(2);
+      await expect(preview.getByRole("button", { name: "Use this photo" })).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath("preview.png") });
+      await preview.getByRole("listitem").last().scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath("preview-lists.png") });
+      // Previewing saves nothing: the course still has no photo.
+      const [pending] = await db.select({ status: coursePhotoProposals.status }).from(coursePhotoProposals);
+      expect(pending?.status).toBe(ProposalStatus.Pending);
+
+      await preview.getByRole("button", { name: "Keep looking" }).click();
+      await expect(preview).toHaveCount(0);
+      await card.getByRole("button", { name: "Dismiss" }).click();
+      await expect(page.getByText("No suggested photos are waiting.")).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Curation" }).getByRole("link", { name: "Suggested", exact: true })).toBeVisible();
+      const [dismissed] = await db.select({ status: coursePhotoProposals.status, decidedBy: coursePhotoProposals.decidedBy }).from(coursePhotoProposals);
+      expect(dismissed).toEqual({ status: ProposalStatus.Dismissed, decidedBy: owner.id });
+    } finally {
+      await db.update(users).set({ role: MemberRole.Member }).where(eq(users.id, owner.id));
+      await db.delete(coursePhotoProposals);
+    }
   });
 });
 

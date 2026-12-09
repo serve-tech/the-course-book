@@ -1,4 +1,4 @@
-import { MemberRole } from "@coursebook/domain/curation/types";
+import { MemberRole, ProposalConfidence, ProposalStatus } from "@coursebook/domain/curation/types";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -9,10 +9,11 @@ import {
   CurationCoursesSchema,
   MeSchema,
   MyCoursesSchema,
+  PhotoProposalsSchema,
   RoledMemberSchema,
   RoledMembersSchema,
 } from "../contract/schemas";
-import { courses, userCourses, users } from "../db/schema";
+import { coursePhotoProposals, coursePhotos, courses, userCourses, users } from "../db/schema";
 import type { CommonsPhoto } from "../domain/commons";
 import { invalidateCatalog } from "../services/catalog";
 import { AppError, ErrorCode } from "../services/errors";
@@ -104,11 +105,12 @@ describe("photo curation", () => {
     expect(listed[0]?.course.photo).toBeNull();
   });
 
-  it("searches Commons for a curator", async () => {
+  it("searches Commons for a curator, with each photo's preview image", async () => {
     const { t, curator } = await scenario();
     const { candidates } = CommonsCandidatesSchema.parse((await t.get("/v1/curation/commons-photos?q=pine", curator)).body);
     expect(candidates.map((candidate) => candidate.file)).toEqual([arcadiaPhoto.file]);
-    expect(candidates[0]).not.toHaveProperty("url");
+    // The display-width image, so a curator can preview the photo in place before picking it.
+    expect(candidates[0]?.url).toBe(arcadiaPhoto.url);
   });
 
   it("sets a photo with Commons' credit and license, shows it everywhere, and removes it", async () => {
@@ -193,5 +195,103 @@ describe("curator role", () => {
   it("keeps the member list from curators", async () => {
     const { t, curator } = await scenario();
     expect((await t.get("/v1/admin/members", curator)).status).toBe(403);
+  });
+});
+
+describe("suggested photos", () => {
+  const secondPhoto: CommonsPhoto = { ...arcadiaPhoto, file: "File:Pine Valley 5th.jpg", sourceUrl: "https://commons.wikimedia.org/wiki/File:Pine_Valley_5th.jpg" };
+
+  /** Two suggestions for Pine Valley (medium, then high) and a low one for Augusta. */
+  async function suggested() {
+    const s = await scenario();
+    s.t.setCommonsPhotos([arcadiaPhoto, secondPhoto]);
+    const row = (courseId: string, photo: CommonsPhoto, confidence: ProposalConfidence, caution: string | null) => ({
+      courseId,
+      commonsFile: photo.file,
+      thumbUrl: photo.thumbUrl,
+      url: photo.url,
+      width: photo.width,
+      height: photo.height,
+      credit: photo.credit,
+      license: photo.license,
+      licenseUrl: photo.licenseUrl,
+      sourceUrl: photo.sourceUrl,
+      description: photo.description,
+      confidence,
+      reason: "Named as this course.",
+      caution,
+    });
+    const rows = await db
+      .insert(coursePhotoProposals)
+      .values([
+        row(s.pine, arcadiaPhoto, ProposalConfidence.Medium, "Check the hole."),
+        row(s.pine, secondPhoto, ProposalConfidence.High, null),
+        row(s.augusta, arcadiaPhoto, ProposalConfidence.Low, "A clubhouse."),
+      ])
+      .returning({ id: coursePhotoProposals.id });
+    const [pineMedium, pineHigh, augustaLow] = rows.map((entry) => entry.id);
+    if (!pineMedium || !pineHigh || !augustaLow) throw new Error("suggestions not stored");
+    return { ...s, pineMedium, pineHigh, augustaLow };
+  }
+
+  it("lists pending suggestions for a curator, surest first, with what to preview and check", async () => {
+    const { t, curator, pine, pineHigh, pineMedium, augustaLow } = await suggested();
+    const response = await t.get("/v1/curation/photo-proposals", curator);
+    expect(response.status).toBe(200);
+    const { proposals } = PhotoProposalsSchema.parse(response.body);
+    expect(proposals.map((proposal) => proposal.id)).toEqual([pineHigh, pineMedium, augustaLow]);
+    expect(proposals[1]).toMatchObject({
+      course: { id: pine, photo: null },
+      candidate: { file: arcadiaPhoto.file, url: arcadiaPhoto.url, thumbUrl: arcadiaPhoto.thumbUrl, credit: "Ana", license: "CC BY-SA 4.0" },
+      confidence: "medium",
+      reason: "Named as this course.",
+      caution: "Check the hole.",
+    });
+  });
+
+  it("keeps members out of the suggestions", async () => {
+    const { t, member, pineHigh } = await suggested();
+    for (const response of [await t.get("/v1/curation/photo-proposals", member), await t.send("DELETE", "/v1/curation/photo-proposals/" + pineHigh, undefined, member)]) {
+      expect(response.status).toBe(403);
+      expect(ApiErrorSchema.parse(response.body).error.code).toBe(ErrorCode.CuratorRequired);
+    }
+    await expect(db.select().from(coursePhotoProposals).where(eq(coursePhotoProposals.status, ProposalStatus.Pending))).resolves.toHaveLength(3);
+  });
+
+  it("approves a suggestion when its file becomes the course's photo, and keeps the course's other one", async () => {
+    const { t, curator, pine, pineHigh, pineMedium, augustaLow } = await suggested();
+    const set = await t.send("PUT", "/v1/courses/" + pine + "/photo", { commonsFile: secondPhoto.file }, curator);
+    expect(set.status).toBe(200);
+
+    const [approved] = await db.select().from(coursePhotoProposals).where(eq(coursePhotoProposals.id, pineHigh));
+    expect(approved).toMatchObject({ status: ProposalStatus.Approved, decidedBy: "user_cora" });
+    expect(approved?.decidedAt).toBeInstanceOf(Date);
+
+    const { proposals } = PhotoProposalsSchema.parse((await t.get("/v1/curation/photo-proposals", curator)).body);
+    expect(proposals.map((proposal) => proposal.id)).toEqual([pineMedium, augustaLow]);
+    expect(proposals[0]?.course.photo?.sourceUrl).toBe(secondPhoto.sourceUrl);
+    await db.delete(coursePhotos).where(eq(coursePhotos.courseId, pine));
+  });
+
+  it("dismisses a suggestion once, and again without complaint", async () => {
+    const { t, curator, pineMedium, pineHigh, augustaLow } = await suggested();
+    expect((await t.send("DELETE", "/v1/curation/photo-proposals/" + pineMedium, undefined, curator)).status).toBe(204);
+    expect((await t.send("DELETE", "/v1/curation/photo-proposals/" + pineMedium, undefined, curator)).status).toBe(204);
+
+    const [row] = await db.select().from(coursePhotoProposals).where(eq(coursePhotoProposals.id, pineMedium));
+    expect(row).toMatchObject({ status: ProposalStatus.Dismissed, decidedBy: "user_cora" });
+    const { proposals } = PhotoProposalsSchema.parse((await t.get("/v1/curation/photo-proposals", curator)).body);
+    expect(proposals.map((proposal) => proposal.id)).toEqual([pineHigh, augustaLow]);
+  });
+
+  it("answers 404 for an unknown suggestion and for one already approved", async () => {
+    const { t, curator, pine, pineHigh } = await suggested();
+    await t.send("PUT", "/v1/courses/" + pine + "/photo", { commonsFile: secondPhoto.file }, curator);
+    for (const id of ["00000000-0000-4000-8000-000000000000", pineHigh]) {
+      const response = await t.send("DELETE", "/v1/curation/photo-proposals/" + id, undefined, curator);
+      expect(response.status).toBe(404);
+      expect(ApiErrorSchema.parse(response.body).error.code).toBe(ErrorCode.ProposalNotFound);
+    }
+    await db.delete(coursePhotos).where(eq(coursePhotos.courseId, pine));
   });
 });

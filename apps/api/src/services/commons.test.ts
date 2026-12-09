@@ -35,7 +35,7 @@ describe("createCommonsClient", () => {
     );
     const results = await createCommonsClient({ fetcher }).search("Arcadia Bluffs");
     expect(results.map((result) => result.file)).toEqual(["File:First.jpg", "File:Second.jpg"]);
-    expect(results[0]).not.toHaveProperty("url");
+    expect(results[0]?.url).toBe("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/First.jpg/1280px-First.jpg");
     const params = requested(fetcher).searchParams;
     const init = fetcher.mock.calls[0]?.[1];
     expect(params.get("gsrsearch")).toBe("Arcadia Bluffs filetype:bitmap");

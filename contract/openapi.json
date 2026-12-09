@@ -56,7 +56,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Stable machine-readable code. Current values: bad_request, validation_failed, us_state_required, unauthenticated, account_deleted, username_invalid, username_taken, not_found, course_not_found, not_on_list, round_not_found, member_not_found, friendship_not_found, top_list_not_found, payload_too_large, unsupported_media_type, account_deletion_incomplete, search_unavailable, curator_required, admin_required, photo_not_usable, commons_unavailable, role_protected, internal. New codes may appear; treat unknown codes by HTTP status.",
+            "description": "Stable machine-readable code. Current values: bad_request, validation_failed, us_state_required, unauthenticated, account_deleted, username_invalid, username_taken, not_found, course_not_found, not_on_list, round_not_found, member_not_found, friendship_not_found, top_list_not_found, payload_too_large, unsupported_media_type, account_deletion_incomplete, search_unavailable, curator_required, admin_required, photo_not_usable, commons_unavailable, proposal_not_found, role_protected, internal. New codes may appear; treat unknown codes by HTTP status.",
             "example": "not_on_list"
           },
           "message": {
@@ -1432,6 +1432,11 @@
             "type": "string",
             "format": "uri"
           },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The image as a course's page would show it (1280 px wide, or the original when narrower), to preview the photo before picking it."
+          },
           "width": {
             "type": "integer"
           },
@@ -1461,6 +1466,7 @@
         "required": [
           "file",
           "thumbUrl",
+          "url",
           "width",
           "height",
           "credit",
@@ -1482,6 +1488,57 @@
         },
         "required": [
           "commonsFile"
+        ]
+      },
+      "PhotoProposals": {
+        "type": "object",
+        "properties": {
+          "proposals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoProposal"
+            },
+            "description": "Suggested photos waiting for a curator, surest first and then by course name."
+          }
+        },
+        "required": [
+          "proposals"
+        ]
+      },
+      "PhotoProposal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course": {
+            "$ref": "#/components/schemas/Course"
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/CommonsCandidate"
+          },
+          "confidence": {
+            "type": "string",
+            "description": "high, medium or low: how sure the finder is that the photo shows this course. New values may appear; treat an unknown one as low."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the finder picked this file."
+          },
+          "caution": {
+            "type": "string",
+            "nullable": true,
+            "description": "What to check before approving, e.g. that it is not a sister course; null when nothing stands out."
+          }
+        },
+        "required": [
+          "id",
+          "course",
+          "candidate",
+          "confidence",
+          "reason",
+          "caution"
         ]
       },
       "RoledMembers": {
@@ -4147,6 +4204,144 @@
           },
           "404": {
             "description": "No such catalog course: `course_not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another member holds the Clerk account's username: `username_taken`. Choose a different username.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/curation/photo-proposals": {
+      "get": {
+        "operationId": "listPhotoProposals",
+        "tags": [
+          "Curation"
+        ],
+        "summary": "Suggested course photos waiting for a curator",
+        "description": "Photos the finder suggests, each with its reason and what to check. Approve one by sending its `candidate.file` to `setCoursePhoto`; turn one down with `dismissPhotoProposal`. Curators and admins only.",
+        "security": [
+          {
+            "ClerkSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The suggestions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoProposals"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `unauthenticated`, or `account_deleted` after the account was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The Clerk account cannot use the app (`username_invalid`), or the member is not a curator or admin (`curator_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another member holds the Clerk account's username: `username_taken`. Choose a different username.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/curation/photo-proposals/{proposalId}": {
+      "delete": {
+        "operationId": "dismissPhotoProposal",
+        "tags": [
+          "Curation"
+        ],
+        "summary": "Turn down a suggested course photo",
+        "description": "The file is not suggested for that course again. Succeeds when it was already dismissed. Curators and admins only.",
+        "security": [
+          {
+            "ClerkSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "proposalId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The suggestion is dismissed."
+          },
+          "400": {
+            "description": "Invalid parameters: `validation_failed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `unauthenticated`, or `account_deleted` after the account was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The Clerk account cannot use the app (`username_invalid`), or the member is not a curator or admin (`curator_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No suggestion with that id, or it was already approved: `proposal_not_found`.",
             "content": {
               "application/json": {
                 "schema": {

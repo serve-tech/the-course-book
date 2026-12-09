@@ -3,12 +3,30 @@ import { MemberRole } from "@coursebook/domain/curation/types";
 import type { AppDependencies } from "../app";
 import { requireUser } from "../auth/middleware";
 import { toContractCourse } from "../contract/mappers";
-import { listCurationCourses, listMemberRoles, removeCoursePhoto, searchCommonsPhotos, setCoursePhoto, setMemberRole } from "../contract/routes";
+import {
+  dismissPhotoProposal,
+  listCurationCourses,
+  listMemberRoles,
+  listPhotoProposals,
+  removeCoursePhoto,
+  searchCommonsPhotos,
+  setCoursePhoto,
+  setMemberRole,
+} from "../contract/routes";
 import type { AppEnv } from "../http/env";
-import { curationCourses, memberRoles, removeCoursePhoto as removePhoto, searchCommons, setCommonsPhoto, setMemberRole as setRole } from "../services/curation";
+import {
+  curationCourses,
+  dismissProposal,
+  memberRoles,
+  pendingProposals,
+  removeCoursePhoto as removePhoto,
+  searchCommons,
+  setCommonsPhoto,
+  setMemberRole as setRole,
+} from "../services/curation";
 import { guarded } from "./guard";
 
-/** Course photo curation and the curator role (decision 2026-11-13). */
+/** Course photo curation, the curator role (decision 2026-11-13) and suggested photos (decision 2026-12-09). */
 export function registerCurationRoutes(app: OpenAPIHono<AppEnv>, deps: AppDependencies): void {
   app.openapi(guarded(listCurationCourses), async (c) => {
     const user = await requireUser(c, deps.provisioner);
@@ -33,6 +51,19 @@ export function registerCurationRoutes(app: OpenAPIHono<AppEnv>, deps: AppDepend
     const user = await requireUser(c, deps.provisioner);
     const { courseId } = c.req.valid("param");
     return c.json(toContractCourse(await removePhoto(deps.db, user.id, courseId)), 200);
+  });
+
+  app.openapi(guarded(listPhotoProposals), async (c) => {
+    const user = await requireUser(c, deps.provisioner);
+    const proposals = await pendingProposals(deps.db, user.id);
+    return c.json({ proposals: proposals.map((proposal) => ({ ...proposal, course: toContractCourse(proposal.course) })) }, 200);
+  });
+
+  app.openapi(guarded(dismissPhotoProposal), async (c) => {
+    const user = await requireUser(c, deps.provisioner);
+    const { proposalId } = c.req.valid("param");
+    await dismissProposal(deps.db, user.id, proposalId);
+    return c.body(null, 204);
   });
 
   app.openapi(guarded(listMemberRoles), async (c) => {

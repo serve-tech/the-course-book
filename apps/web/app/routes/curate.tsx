@@ -1,12 +1,12 @@
 import { getToken } from "@clerk/react-router";
-import { canCurate, MemberRole, roleFrom, type CommonsCandidate } from "@coursebook/domain/curation/types";
+import { canCurate, confidenceFrom, MemberRole, roleFrom, type CommonsCandidate, type PhotoProposal } from "@coursebook/domain/curation/types";
 import { data } from "react-router";
 import { z } from "zod";
 import type { Route } from "./+types/curate";
 import { BACK_TO_COURSE, commonsQuery, curationList, CurationTab, membersNote, type CurationEntry } from "../features/curation/curation";
 import { listEntries } from "../features/top-lists/lists";
 import { CurationPage, type CurationReply } from "../features/curation/CurationPage";
-import { api, ApiError, unwrap } from "../lib/api";
+import { api, ApiError, expectOk, unwrap } from "../lib/api";
 import { fromApiCourse, fromCoursePage, fromRankingEntry } from "../lib/api/mappers";
 import { apiFailureMessage } from "../shared/lib/errors";
 import { RouteError } from "../shared/ui/RouteError";
@@ -17,8 +17,9 @@ import { useShell } from "../shared/ui/shell";
  * national published list (`?from=world`), and their photos; a Wikimedia
  * Commons search for one course (`?course=<id>`, with `q` to search for
  * something other than its name, and `back=course` to return to the course's
- * page); and, for admins, who curates
- * (`?tab=curators`). Decision 2026-11-13.
+ * page); the photos the finder suggests (`?tab=suggested`, decision
+ * 2026-12-09); and, for admins, who curates (`?tab=curators`). Decision
+ * 2026-11-13.
  */
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   if (!(await getToken())) return null;
@@ -26,11 +27,20 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const role = roleFrom(unwrap(await api.GET("/v1/me")).role);
   if (!canCurate(role)) throw data({ error: "Only curators can change course photos." }, { status: 403 });
 
-  if (url.searchParams.get("tab") === CurationTab.Curators) {
+  // Every tab shows how many suggestions are waiting, so they are read on each load.
+  const proposals: PhotoProposal[] = unwrap(await api.GET("/v1/curation/photo-proposals")).proposals.map((proposal) => ({
+    ...proposal,
+    course: fromApiCourse(proposal.course),
+    confidence: confidenceFrom(proposal.confidence),
+  }));
+  const suggested = proposals.length;
+  const tab = url.searchParams.get("tab");
+  if (tab === CurationTab.Curators) {
     if (role !== MemberRole.Admin) throw data({ error: "Only admins can change who curates." }, { status: 403 });
     const { members } = unwrap(await api.GET("/v1/admin/members"));
-    return { role, tab: CurationTab.Curators, members: members.map((entry) => ({ member: entry.member, role: roleFrom(entry.role) })) } as const;
+    return { role, suggested, tab: CurationTab.Curators, members: members.map((entry) => ({ member: entry.member, role: roleFrom(entry.role) })) } as const;
   }
+  if (tab === CurationTab.Suggested) return { role, suggested, tab: CurationTab.Suggested, proposals } as const;
 
   const source = curationList(url.searchParams.get("from"));
   // Revalidate (ETag) instead of using the browser's copy, which may be an
@@ -43,7 +53,7 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
       }))
     : unwrap(await api.GET("/v1/curation/courses")).courses.map((entry) => ({ course: fromApiCourse(entry.course), note: membersNote(entry.members) }));
   const courseId = url.searchParams.get("course");
-  if (!courseId) return { role, tab: CurationTab.Photos, source, courses: listed, picking: null } as const;
+  if (!courseId) return { role, suggested, tab: CurationTab.Photos, source, courses: listed, picking: null } as const;
 
   const course =
     listed.find((entry) => entry.course.id === courseId)?.course ??
@@ -61,16 +71,17 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
     }
   }
   const backToCourse = url.searchParams.get("back") === BACK_TO_COURSE;
-  return { role, tab: CurationTab.Photos, source, courses: listed, picking: { course, query, candidates, searchError, backToCourse } } as const;
+  return { role, suggested, tab: CurationTab.Photos, source, courses: listed, picking: { course, query, candidates, searchError, backToCourse } } as const;
 }
 
 const intentSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("set-photo"), courseId: z.uuid(), file: z.string().min(1) }),
   z.object({ intent: z.literal("remove-photo"), courseId: z.uuid() }),
+  z.object({ intent: z.literal("dismiss-proposal"), proposalId: z.uuid() }),
   z.object({ intent: z.literal("set-role"), username: z.string().min(1), role: z.enum(["member", "curator"]) }),
 ]);
 
-/** Photo and role changes from the curator screen; replies carry a message or an error. */
+/** Photo, suggestion and role changes from the curator screen; replies carry a message or an error. */
 export async function clientAction({ request }: Route.ClientActionArgs): Promise<CurationReply> {
   const parsed = intentSchema.safeParse(Object.fromEntries(await request.formData()));
   if (!parsed.success) return { error: "That change could not be read." };
@@ -86,6 +97,10 @@ export async function clientAction({ request }: Route.ClientActionArgs): Promise
       case "remove-photo": {
         const course = unwrap(await api.DELETE("/v1/courses/{courseId}/photo", { params: { path: { courseId: form.courseId } } }));
         return { ok: true, message: "Photo removed from " + course.name };
+      }
+      case "dismiss-proposal": {
+        expectOk(await api.DELETE("/v1/curation/photo-proposals/{proposalId}", { params: { path: { proposalId: form.proposalId } } }));
+        return { ok: true, message: "Suggestion dismissed" };
       }
       case "set-role": {
         const result = unwrap(
